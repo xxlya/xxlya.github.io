@@ -7,6 +7,10 @@ nav: true
 nav_order: 6
 ---
 
+**Essays / 随笔:**
+<li> <a href="/essays/research-like-restaurant/">做科研越来越像开餐馆 (Why Doing Research Increasingly Feels Like Running a Restaurant)</a></li>
+<p></p>
+
 **The books I am reading or have recently read:**
 <li> <a href="https://www.amazon.ca/Being-Mortal-Medicine-What-Matters/dp/0805095152">Being Mortal: Medicine and What Matters in the End. </a> ''We have been mistaken about what the mission of medical practitioners really is. We think our job is to ensure health and survival, but it should be more ambitious - our job is to help people be happy.''</li>
 <li> <a href="https://www.amazon.ca/Shape-Life-Mathematicians-Universes-Geometry/dp/0300235909">The Shape of a Life.</a></li>

@@ -223,7 +223,7 @@ defaults:
 # -----------------------------------------------------------------------------
 
 jekyll-minifier:
-  exclude: ['robots.txt']
+  exclude: ['robots.txt', 'essays/research-like-restaurant/index.html', 'essays/**']
   uglifier_args:
     harmony: true
 

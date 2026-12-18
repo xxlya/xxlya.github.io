@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>做科研越来越像开餐馆 — Xiaoxiao Li</title>
+  <meta name="description" content="当 AI 降低了做科研与写论文的技术门槛，什么才是一家餐馆、也是一项研究能够长久留下来的理由？">
+  <meta name="author" content="Xiaoxiao (Shaun) Li">
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="做科研越来越像开餐馆">
+  <meta property="og:description" content="当 AI 降低了做科研与写论文的技术门槛，什么才是一家餐馆、也是一项研究能够长久留下来的理由？">
+  <meta property="og:url" content="https://xxlya.github.io/essays/research-like-restaurant/">
+  <meta property="og:image" content="https://xxlya.github.io/essays/research-like-restaurant/images/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="做科研越来越像开餐馆">
+  <meta name="twitter:description" content="当 AI 降低了做科研与写论文的技术门槛，什么才是一家餐馆、也是一项研究能够长久留下来的理由？">
+  <meta name="twitter:image" content="https://xxlya.github.io/essays/research-like-restaurant/images/og-cover.jpg">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍜</text></svg>">
+
+  <!-- Editorial Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --bg-elevated: #F3EDE3;
+      --bg-card: #FFFFFF;
+      --ink: #241F1C;
+      --ink-soft: #4A423B;
+      --ink-muted: #786D63;
+      --accent: #B8502E;
+      --accent-soft: rgba(184, 80, 46, 0.10);
+      --sage: #4D6A58;
+      --sage-soft: rgba(77, 106, 88, 0.10);
+      --ochre: #C58A38;
+      --rule: rgba(36, 31, 28, 0.10);
+      --rule-strong: rgba(36, 31, 28, 0.18);
+      --nav-bg: rgba(250, 247, 242, 0.86);
+      --figure-bg: #FAF7F2;
+      --figure-shadow: 0 16px 40px -24px rgba(36, 31, 28, 0.22);
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --font-latin-serif: "Newsreader", Georgia, serif;
+      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      --prose-width: 660px;
+      --wide-width: 880px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #171412;
+      --bg-elevated: #211D19;
+      --bg-card: #24201C;
+      --ink: #ECE5DA;
+      --ink-soft: #CFC6B9;
+      --ink-muted: #988D80;
+      --accent: #DF7B57;
+      --accent-soft: rgba(223, 123, 87, 0.14);
+      --sage: #80A58D;
+      --sage-soft: rgba(128, 165, 141, 0.14);
+      --ochre: #E0AC5C;
+      --rule: rgba(236, 229, 218, 0.11);
+      --rule-strong: rgba(236, 229, 218, 0.22);
+      --nav-bg: rgba(23, 20, 18, 0.86);
+      --figure-bg: #FAF7F2;
+      --figure-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 18px;
+      line-height: 1.95;
+      letter-spacing: 0.025em;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Subtle paper grain overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.028;
+      background-image: radial-gradient(var(--ink) 0.5px, transparent 0.5px);
+      background-size: 18px 18px;
+    }
+
+    /* Top Navigation & Reading Progress */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--rule);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .topbar-inner {
+      max-width: var(--wide-width);
+      margin: 0 auto;
+      padding: 13px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      color: var(--accent);
+    }
+
+    .back-link svg {
+      transition: transform 0.2s ease;
+    }
+
+    .back-link:hover svg {
+      transform: translateX(-3px);
+    }
+
+    .topbar-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .topbar-title.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .theme-toggle {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink-muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .theme-toggle:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .theme-toggle .icon-sun { display: none; }
+    .theme-toggle .icon-moon { display: block; }
+    html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: transparent;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ochre));
+      transition: width 0.08s linear;
+    }
+
+    /* Main Container */
+    .essay-shell {
+      padding: 56px 24px 96px;
+    }
+
+    /* Header / Hero */
+    .essay-header {
+      max-width: var(--prose-width);
+      margin: 0 auto 44px;
+      text-align: center;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+
+    .kicker-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0.55;
+    }
+
+    .essay-title {
+      margin: 0 0 16px;
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 5vw, 2.85rem);
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+    }
+
+    .essay-subtitle {
+      margin: 0 0 28px;
+      font-family: var(--font-latin-serif);
+      font-style: italic;
+      font-size: clamp(1rem, 2.2vw, 1.18rem);
+      line-height: 1.5;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .byline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .byline-author {
+      color: var(--ink-soft);
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .byline-author:hover {
+      color: var(--accent);
+    }
+
+    .byline-sep {
+      opacity: 0.45;
+    }
+
+    /* Editorial Figures */
+    .essay-figure {
+      max-width: var(--wide-width);
+      margin: 0 auto 52px;
+    }
+
+    .essay-figure.mid-figure {
+      margin: 44px auto 48px;
+    }
+
+    .essay-figure.closing-figure {
+      margin: 48px auto 40px;
+    }
+
+    .figure-frame {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--figure-bg);
+      border: 1px solid var(--rule);
+      box-shadow: var(--figure-shadow);
+    }
+
+    html[data-theme="dark"] .figure-frame {
+      padding: 8px;
+      background: #E8E1D5;
+      border-color: rgba(236, 229, 218, 0.14);
+    }
+
+    html[data-theme="dark"] .figure-frame img {
+      filter: brightness(0.93) contrast(1.02);
+    }
+
+    .figure-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .figure-caption {
+      margin-top: 14px;
+      text-align: center;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+    }
+
+    /* Three-Storefront Legend Strip beneath Mid Illustration */
+    .triptych-legend {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .legend-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 14px 16px;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .legend-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--rule-strong);
+    }
+
+    .legend-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 5px;
+    }
+
+    .legend-card:nth-child(2) .legend-tag {
+      color: var(--sage);
+    }
+
+    .legend-card:nth-child(3) .legend-tag {
+      color: var(--ochre);
+    }
+
+    .legend-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 4px;
+      line-height: 1.4;
+    }
+
+    .legend-desc {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    /* Prose Column */
+    .prose {
+      max-width: var(--prose-width);
+      margin: 0 auto;
+    }
+
+    .prose p {
+      margin: 0 0 1.55em;
+      color: var(--ink);
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    .prose p.lead {
+      font-size: 19px;
+      line-height: 2;
+      color: var(--ink);
+    }
+
+    .prose p.lead::first-letter {
+      float: left;
+      font-size: 2.85em;
+      line-height: 0.96;
+      padding: 3px 9px 0 0;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Thesis / Turning-Point Callout */
+    .pull-thesis {
+      position: relative;
+      margin: 2.1em 0;
+      padding: 20px 26px;
+      background: var(--bg-elevated);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 10px 10px 0;
+    }
+
+    .pull-thesis p {
+      margin: 0;
+      font-size: 19.5px;
+      font-weight: 500;
+      line-height: 1.85;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    /* Quiet Reflective Question Beat */
+    .reflection-beat {
+      margin: 2.1em 0 1.8em;
+      padding: 18px 0;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      text-align: center;
+    }
+
+    .reflection-beat p {
+      margin: 0;
+      font-size: 19.5px;
+      font-weight: 500;
+      color: var(--accent);
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    /* Ornamental Section Divider */
+    .section-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 44px auto;
+      color: var(--accent);
+      opacity: 0.72;
+    }
+
+    .section-ornament::before,
+    .section-ornament::after {
+      content: "";
+      width: 48px;
+      height: 1px;
+      background: var(--rule-strong);
+    }
+
+    /* Closing Stanza */
+    .closing-stanza {
+      position: relative;
+      margin-top: 1.2em;
+      padding: 28px 30px 30px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--rule);
+      border-radius: 14px;
+    }
+
+    .closing-stanza p {
+      margin: 0;
+      font-size: 19px;
+      line-height: 2.02;
+      color: var(--ink);
+    }
+
+    .seal-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .seal-stamp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border: 1.5px solid var(--accent);
+      border-radius: 5px;
+      color: var(--accent);
+      font-family: var(--font-serif);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      opacity: 0.85;
+      user-select: none;
+    }
+
+    .emoji-inline {
+      font-style: normal;
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      font-size: 0.95em;
+    }
+
+    /* Author Colophon / Footer */
+    .colophon {
+      max-width: var(--prose-width);
+      margin: 68px auto 0;
+      padding-top: 32px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-family: var(--font-sans);
+    }
+
+    .author-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .author-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--rule);
+      flex-shrink: 0;
+    }
+
+    .author-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .author-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .author-name:hover {
+      color: var(--accent);
+    }
+
+    .author-role {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .colophon-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--rule-strong);
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Gentle Fade-in Reveal (Progressive Enhancement) */
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    html.js-reveal .reveal:not(.is-visible) {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    @media (prefers-reduced-motion: reduce), print {
+      html.js-reveal .reveal:not(.is-visible),
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .topbar, .colophon-actions {
+        display: none;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 720px) {
+      body {
+        font-size: 16.8px;
+        line-height: 1.9;
+      }
+
+      .essay-shell {
+        padding: 36px 18px 72px;
+      }
+
+      .topbar-inner {
+        padding: 11px 16px;
+      }
+
+      .triptych-legend {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .pull-thesis {
+        padding: 16px 18px;
+      }
+
+      .pull-thesis p,
+      .reflection-beat p {
+        font-size: 17.5px;
+      }
+
+      .closing-stanza {
+        padding: 22px 20px;
+      }
+
+      .closing-stanza p {
+        font-size: 17.2px;
+      }
+
+      .prose p.lead {
+        font-size: 17.5px;
+      }
+
+      .prose p.lead::first-letter {
+        font-size: 2.75em;
+      }
+
+      .colophon {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="topbar" aria-label="Essay navigation">
+    <div class="topbar-inner">
+      <a class="back-link" href="../../">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+        <span>Xiaoxiao Li</span>
+      </a>
+
+      <div class="topbar-title" id="topbarTitle">做科研越来越像开餐馆</div>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色或浅色模式" title="切换深浅色模式">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path>
+          <path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path>
+          <path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path>
+          <path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </nav>
+
+  <main class="essay-shell">
+    <article>
+      <header class="essay-header">
+        <div class="kicker">
+          <span>随笔</span>
+          <span class="kicker-dot" aria-hidden="true"></span>
+          <span>Essay</span>
+        </div>
+        <h1 class="essay-title" id="essayTitle">做科研越来越像开餐馆</h1>
+        <p class="essay-subtitle">Why Doing Research Increasingly Feels Like Running a Restaurant</p>
+        <div class="byline">
+          <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
+          <span class="byline-sep">·</span>
+          <span>约 3 分钟阅读</span>
+        </div>
+      </header>
+
+      <figure class="essay-figure reveal is-visible">
+        <div class="figure-frame">
+          <img src="images/hero.webp" alt="插画：书桌与灶台并置的温暖空间，摊开的笔记本、电脑与热气腾腾的砂锅同处一室" width="1344" height="756">
+        </div>
+        <figcaption class="figure-caption">书桌与灶台之间——当门槛降低之后，什么才是留下来的理由。</figcaption>
+      </figure>
+
+      <div class="prose">
+        <p class="lead">今天午餐在食阁，跟一个朋友谈到做xx很累，就像开餐馆。确实，当你发现做的东西，又卷又累、收益又不一定有的时候，那“开餐馆理论”就适用了。我觉得以后做科研会越来越像开餐馆。</p>
+
+        <p>为什么这么说呢？现在有些科研项目的技术门槛正在迅速降低。以前你要做一个项目，可能需要花很长时间积累某个领域的知识，甚至光是把别人的工作复现出来，就需要相当的功夫。现在有了 AI 的帮助，读论文、写代码、做实验、分析结果、写文章，这些事情都变得容易了很多。</p>
+
+        <div class="pull-thesis reveal">
+          <p>这当然是件好事。但随之而来的一个问题是，你能做的事情，别人也越来越容易做了。</p>
+        </div>
+
+        <p>如今AI降低了做科研和写论文的难度和壁垒，我暂且偏颇的把这难度比作好像开餐馆（当然，有可能开餐馆更难<span class="emoji-inline" aria-label="破涕为笑">😂</span>）。一条街上可以有几十家餐馆，大家可以买到差不多的食材、厨具，甚至连菜谱都是公开的。做出一桌像样的饭菜并没有那么难。那为什么有些餐馆能开几十年，有些开了几个月就关门了？</p>
+      </div>
+
+      <figure class="essay-figure mid-figure reveal">
+        <div class="figure-frame">
+          <img src="images/three-restaurants.webp" alt="插画：同一条街上的三家各具特色的小餐馆——潜心打磨招牌菜的匠人店、充满巧思的创意小馆、灯火温暖的社区常客店" width="1344" height="756" loading="lazy">
+        </div>
+        <div class="triptych-legend" aria-label="三种长久的餐馆与科研路径">
+          <div class="legend-card">
+            <div class="legend-tag">壹 · 招牌菜</div>
+            <div class="legend-title">独特的深厚壁垒</div>
+            <p class="legend-desc">别人做不出来的拿手绝活，值得专程驱车一小时。</p>
+          </div>
+          <div class="legend-card">
+            <div class="legend-tag">贰 · 创意主厨</div>
+            <div class="legend-title">意想不到的新视角</div>
+            <p class="legend-desc">提出别人没想过的科学问题，尝完觉得妙趣横生。</p>
+          </div>
+          <div class="legend-card">
+            <div class="legend-tag">叁 · 社区常客店</div>
+            <div class="legend-title">切中真实的需求</div>
+            <p class="legend-desc">出品稳定、体验到位，让人每周都愿意再来三次。</p>
+          </div>
+        </div>
+      </figure>
+
+      <div class="prose">
+        <p>有的餐馆有一道别人做不出来的招牌菜，值得你专门开一个小时的车去吃。有的老板很有创意，总能做出一些你之前没吃过、但吃完又觉得很有意思的东西。还有一些餐馆，可能没有哪道菜特别惊艳，但它很了解周围的人需要什么，价格合适，出品稳定，服务也好，你一个星期愿意去吃三次。</p>
+
+        <p>我觉得这几种餐馆都可以做得非常成功。科研也是一样。</p>
+
+        <p>你可以有非常独特的技术积累，可以有别人想不到的科学问题和观察问题的角度，也可以把一件很多人都有需求、但一直没有人做好的事情做到极致。甚至有时候，能够比别人更早地意识到大家真正需要什么，本身就是一种很难得的能力。</p>
+
+        <div class="section-ornament" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"></path>
+          </svg>
+        </div>
+
+        <p>还有一点我觉得特别有意思，就是餐馆的口碑是怎么来的。</p>
+
+        <p>你可以花很多钱做宣传，请很多人来探店，开业的时候门口排很长的队。但一个人吃完以后，过了两个星期，自己又来了，还带了几个朋友来，这件事情所传递的信息，是很难通过宣传获得的。</p>
+
+        <div class="reflection-beat reveal">
+          <p>我有时候会想，我们做科研的人，有多少机会获得这样的反馈？</p>
+        </div>
+
+        <p>我们花了很多时间去说服 reviewer，为什么这个问题很重要，为什么我们的方法比别人好。但论文发表以后，有多少人真的用过我们的东西？哪些我们花了很大力气解决的问题，其实他们根本不在意？又有哪些我们自己觉得微不足道的东西，恰恰是他们最需要的？</p>
+
+        <p>我甚至很期待发现，我们过去做的一些研究，可能根本没有自己想象的那么有用。因为这样的发现，很可能会改变我接下来几年选择科研问题的方式。</p>
+
+        <p>当然，基础研究有它自己的时间尺度。有些非常重要的科学发现，在很长一段时间里都不会有人知道该怎么用。我依然非常相信这种研究的价值。</p>
+      </div>
+
+      <figure class="essay-figure closing-figure reveal">
+        <div class="figure-frame">
+          <img src="images/dining-room.webp" alt="插画：从后厨推开半扇木门望向前厅，暖黄灯光下，一桌朴素的碗盘吃得干干净净，另一桌精致摆盘的菜肴却剩了一大半" width="1344" height="756" loading="lazy">
+        </div>
+        <figcaption class="figure-caption">推开后厨的门，走到前厅看看。</figcaption>
+      </figure>
+
+      <div class="prose">
+        <div class="closing-stanza reveal">
+          <p>做了这么多年科研，我觉得自己一直在研究菜谱，偶有下厨，却少走到前厅去看看，客人究竟喜欢吃什么，哪盘菜被吃光了，哪盘菜剩了一大半。尤其是那盘我自己最得意的菜。</p>
+          <div class="seal-row" aria-hidden="true">
+            <span class="seal-stamp">食研</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="colophon">
+        <div class="author-card">
+          <img class="author-avatar" src="../../assets/img/prof_pic.jpg" alt="Xiaoxiao Li" width="48" height="48">
+          <div class="author-meta">
+            <a class="author-name" href="../../">Xiaoxiao (Shaun) Li</a>
+            <span class="author-role">Associate Professor, UBC · AI Researcher</span>
+          </div>
+        </div>
+
+        <div class="colophon-actions">
+          <button class="action-btn" id="copyLinkBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span id="copyLinkLabel">复制链接</span>
+          </button>
+          <a class="action-btn" href="../../">返回主页</a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var saved = null;
+      try {
+        saved = localStorage.getItem("essay-theme");
+      } catch (e) {}
+
+      if (saved === "dark" || saved === "light") {
+        root.setAttribute("data-theme", saved);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        root.setAttribute("data-theme", "dark");
+      }
+
+      var toggleBtn = document.getElementById("themeToggle");
+      if (toggleBtn) {
+        toggleBtn.addEventListener("click", function () {
+          var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          root.setAttribute("data-theme", next);
+          try {
+            localStorage.setItem("essay-theme", next);
+          } catch (e) {}
+        });
+      }
+
+      var progressBar = document.getElementById("progressBar");
+      var topbarTitle = document.getElementById("topbarTitle");
+      var essayTitle = document.getElementById("essayTitle");
+
+      function updateScroll() {
+        var scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+        var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        if (progressBar) {
+          progressBar.style.width = pct.toFixed(2) + "%";
+        }
+        if (topbarTitle && essayTitle) {
+          var rect = essayTitle.getBoundingClientRect();
+          if (rect.bottom < 48) {
+            topbarTitle.classList.add("visible");
+          } else {
+            topbarTitle.classList.remove("visible");
+          }
+        }
+      }
+
+      window.addEventListener("scroll", updateScroll, { passive: true });
+      window.addEventListener("resize", updateScroll, { passive: true });
+      updateScroll();
+
+      var reveals = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+        var viewportH = window.innerHeight || 800;
+        var hasBelowFold = false;
+        for (var j = 0; j < reveals.length; j++) {
+          var r = reveals[j].getBoundingClientRect();
+          if (r.top < viewportH * 0.95) {
+            reveals[j].classList.add("is-visible");
+          } else {
+            hasBelowFold = true;
+          }
+        }
+        if (hasBelowFold) {
+          root.classList.add("js-reveal");
+          var observer = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+              if (entries[i].isIntersecting) {
+                entries[i].target.classList.add("is-visible");
+                observer.unobserve(entries[i].target);
+              }
+            }
+          }, { threshold: 0.06, rootMargin: "0px 0px -20px 0px" });
+          for (var m = 0; m < reveals.length; m++) {
+            if (!reveals[m].classList.contains("is-visible")) {
+              observer.observe(reveals[m]);
+            }
+          }
+        }
+      }
+
+      var copyBtn = document.getElementById("copyLinkBtn");
+      var copyLabel = document.getElementById("copyLinkLabel");
+      if (copyBtn && copyLabel) {
+        copyBtn.addEventListener("click", function () {
+          var url = window.location.href;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+              copyLabel.textContent = "已复制";
+              setTimeout(function () {
+                copyLabel.textContent = "复制链接";
+              }, 2000);
+            });
+          } else {
+            var input = document.createElement("input");
+            input.value = url;
+            document.body.appendChild(input);
+            input.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            document.body.removeChild(input);
+            copyLabel.textContent = "已复制";
+            setTimeout(function () {
+              copyLabel.textContent = "复制链接";
+            }, 2000);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
