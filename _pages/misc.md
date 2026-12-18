@@ -8,7 +8,7 @@ nav_order: 6
 ---
 
 **Essays / 随笔:**
-<li> <a href="/essays/research-like-restaurant/">做科研越来越像开餐馆 (Why Doing Research Increasingly Feels Like Running a Restaurant)</a></li>
+<li> <a href="/essays/doing-research-like-running-a-restaurant/">做科研越来越像开餐馆 (Why Doing Research Increasingly Feels Like Running a Restaurant)</a></li>
 <p></p>
 
 **The books I am reading or have recently read:**
