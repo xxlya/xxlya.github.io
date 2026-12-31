@@ -8,6 +8,7 @@ nav_order: 6
 ---
 
 **Essays / 随笔:**
+<li> <a href="/essays/heuristic-learning-chest-xray/">把规则写进胸片里：一次关于 Heuristic Learning 与数据捷径的实验</a> (<a href="/essays/heuristic-learning-chest-xray/en.html">English</a>)</li>
 <li> <a href="/essays/doing-research-like-running-a-restaurant/">做科研越来越像开餐馆 (Why Doing Research Increasingly Feels Like Running a Restaurant)</a></li>
 <p></p>
 
