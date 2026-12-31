@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How a white square in the corner of an X-ray changed the pneumonia score — Xiaoxiao Li</title>
-  <meta name="description" content="Our scoring code ignored every pixel outside the heart and lungs. A small white square still changed the result. Reusing the original mask showed us why.">
+  <title>Writing a chest X-ray classifier with Heuristic Learning — Xiaoxiao Li</title>
+  <meta name="description" content="We coded how to compare the lungs and measure the heart border, then fit the weights. Try the six-term score and see how it compares with an end-to-end ResNet-18.">
   <link rel="alternate" hreflang="zh-CN" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/">
   <link rel="alternate" hreflang="en" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/en.html">
   <meta name="author" content="Xiaoxiao (Shaun) Li">
 
   <meta property="og:type" content="article">
-  <meta property="og:title" content="How a white square in the corner of an X-ray changed the pneumonia score">
-  <meta property="og:description" content="Our scoring code ignored every pixel outside the heart and lungs. A small white square still changed the result. Reusing the original mask showed us why.">
+  <meta property="og:title" content="Writing a chest X-ray classifier with Heuristic Learning">
+  <meta property="og:description" content="We coded how to compare the lungs and measure the heart border, then fit the weights. Try the six-term score and see how it compares with an end-to-end ResNet-18.">
   <meta property="og:url" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/en.html">
   <meta property="og:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="How a white square in the corner of an X-ray changed the pneumonia score">
-  <meta name="twitter:description" content="Our scoring code ignored every pixel outside the heart and lungs. A small white square still changed the result. Reusing the original mask showed us why.">
+  <meta name="twitter:title" content="Writing a chest X-ray classifier with Heuristic Learning">
+  <meta name="twitter:description" content="We coded how to compare the lungs and measure the heart border, then fit the weights. Try the six-term score and see how it compares with an end-to-end ResNet-18.">
   <meta name="twitter:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="essay.css?v=2">
+  <link rel="stylesheet" href="essay.css?v=3">
 </head>
 <body>
 
@@ -38,7 +38,7 @@
         <span>Xiaoxiao Li</span>
       </a>
 
-      <div class="topbar-title" id="topbarTitle">The white square test</div>
+      <div class="topbar-title" id="topbarTitle">Anat-HL · Heuristic Learning</div>
 
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
         <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -61,86 +61,111 @@
   <main class="essay-shell">
     <article>
       <header class="essay-header">
-        <div class="kicker">Heuristic Learning</div>
-        <h1 class="essay-title" id="essayTitle">How a white square in the corner of an X-ray changed the pneumonia score</h1>
+        <div class="kicker">Medical imaging · Experiment notes</div>
+        <h1 class="essay-title" id="essayTitle">Writing a chest X-ray classifier with Heuristic Learning</h1>
         <div class="byline">
           <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
           <span class="byline-sep">·</span>
-          <span>4 min read</span>
+          <span>6 min read</span>
           <span class="byline-sep">·</span>
           <a class="byline-author" lang="zh-CN" hreflang="zh-CN" href="./">中文</a>
         </div>
       </header>
 
       <div class="prose">
-        <p class="lead">We added a small white square to the top left corner of 624 pediatric chest X-rays. We left the heart and lungs untouched. On 33 images, our original model’s pneumonia score moved by more than 0.05 on a scale of 0 to 1.</p>
+        <p class="lead">What would you ask a coding agent to write if you wanted it to spot opacities suggestive of pneumonia on a chest X-ray? I wanted to try something quite literal. Cut out the two lungs, flip one over, line them up, and measure how different they look.</p>
 
-        <p>I could point to the exact line of code that set every pixel outside the heart and lungs to zero. So how did the square get through?</p>
+        <p>We called the classifier <strong>Anat-HL</strong>. With 46 patients for training, it scored <strong>0.723</strong> on RSNA, compared with <strong>0.671</strong> for a ResNet-18 trained from scratch. With all 9,269 training patients, Anat-HL reached <strong>0.744</strong> and ResNet-18 reached <strong>0.832</strong>. Those are AUROCs averaged across two X-ray views. Anat-HL also had 214 separately annotated images to learn the outlines of the heart and lungs.</p>
 
-        <p><strong>By the time that line ran, the model had already seen the whole image.</strong> A segmentation network had to draw the outlines of the heart and lungs to decide which pixels to discard. The square could shift those outlines, changing what we measured inside them.</p>
+        <h2>What does Heuristic Learning change?</h2>
+        <p>In <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a>, Jiayi Weng describes a way of working with a coding agent that appealed to me. Have it write a program to solve a task, run it, look at the mistakes, and revise the program itself. He calls that loop Heuristic Learning. On a chest X-ray, one thing worth revising is the definition of “asymmetric.”</p>
 
-        <h2>Run the same image twice</h2>
+        <p>Our end-to-end baseline, ResNet-18, learned its own features from X-rays and bounding boxes around opacities. We took a hybrid approach with Anat-HL. A small neural network, LiteSeg, traces the heart and each lung. We freeze it there. <strong>Code specifies what to measure and where. Pneumonia labels tell us how much weight to give each measurement.</strong></p>
+        <p>The resulting classifier will look familiar to anyone who’s done feature engineering and logistic regression. What we borrowed from Heuristic Learning was the use of a coding agent to design and revise the measurement functions. At inference time we just run the code. There’s no language model in the loop.</p>
 
-        <p>Jiayi Weng’s work on heuristic learning got me interested in writing down what a chest X-ray classifier should measure. How different are corresponding regions of the two lungs? How sharp is the border between the heart and the lung? We built a model, Anat-HL, that measures each feature and adds up its contributions to a score.</p>
+        <h2>Writing a function for asymmetry</h2>
+        <p>Subtract the two halves of an X-ray and even a slight shift in the patient’s position can produce a big difference. We scale intensities using the darker parts of the lungs and the heart as references, crop each lung to its outline, flip one horizontally, and resize both to a 48 × 36 grid. The mask called <code>valid</code> keeps only cells that fall inside both lungs.</p>
+        <pre class="rule-card"><code>def asymmetry(left, right, valid):
+    diff = np.abs(left[valid] - right[valid])
+    if diff.size &lt; 30:
+        return np.nan
+    return 0.5 * (diff.mean() + np.percentile(diff, 85))</code></pre>
+        <p>Our earlier code averaged the absolute differences after alignment and smoothing. Imagine a bright patch in just one part of one lung. Averaging over both lungs dilutes it. Taking the maximum makes a few stray pixels matter too much. The revised function gives equal weight to the mean and the 85th percentile. We chose 85. To try 90, we can edit that line, recompute the features, and compare the two versions on the validation set.</p>
 
-        <p>That gave us a simple way to find where the square was getting in. Save the original outlines, or mask, and use them a second time.</p>
+        <p>Another function measures how hard it is to see the heart border. Moving down the outline one row at a time, it compares a narrow strip just inside the heart with a strip of adjacent lung. The closer the two intensities, the higher the value of <code>heart_border_loss</code>.</p>
 
-        <pre class="rule-card"><code>mask = segment(x)
-marked = add_square(x, mask)
+        <p>We orient each measurement so that a larger value counts toward a positive finding. Then we fit a logistic regression with nonnegative weights. The fit can give a feature zero weight or increase its influence, but it can’t reverse its direction. Here’s the scoring step for the model selected with all the training data.</p>
+        <pre class="rule-card"><code>z = (measurements - train_mean) / train_std
+contributions = weights * z
+logit = bias + contributions.sum()
+score = 1 / (1 + np.exp(-logit))</code></pre>
+        <p>We fill missing measurements with their training medians before standardizing. Of ten measurements, six ended up with nonzero weights.</p>
 
-original = score(x, mask)
-fixed = score(marked, mask)
-new_mask = segment(marked)
-rerun = score(marked, new_mask)</code></pre>
-
-        <p>The square was 32 × 32 pixels. We preserved any pixels that overlapped the original heart or lung masks. With the newer version of Anat-HL, <code>fixed</code> matched <code>original</code> exactly on all 624 images. The scores started to move only when we asked the network to redraw the outlines.</p>
-
-        <figure class="marker-chart"><figcaption>Mean absolute change in score after adding the square</figcaption>
-          <div class="bar-row"><span>Original pipeline</span><div aria-hidden="true"><i style="width:92.19%"></i></div><b>0.0166</b></div>
-          <div class="bar-row"><span>LiteSeg pipeline</span><div aria-hidden="true"><i style="width:9.34%"></i></div><b>0.0017</b></div>
-          <div class="bar-row"><span>ResNet-18</span><div aria-hidden="true"><i style="width:15.86%"></i></div><b>0.0029</b></div>
-          <div class="bar-row"><span>LiteSeg, mask fixed</span><div aria-hidden="true"><i style="width:0.00%"></i></div><b>0.0000</b></div>
-          <small>624 X-rays. Scores range from 0 to 1 and do not share a common probability calibration.</small>
-        </figure>
-
-        <p>Our original segmentation pipeline used the entire image to set the intensity scale, corners included. We switched to a smaller network, LiteSeg, and used only the center of the image to set that scale. During training we added random marks outside the heart and lungs and penalized changes in the outlines. With these changes, the number of scores that moved by more than 0.05 fell from 33 to zero.</p>
-
-        <p>How far does that result generalize? We inverted every pixel outside the heart and lungs and ran LiteSeg again. This time, <strong>181 scores</strong> moved by more than 0.05. Reuse the original mask and the count goes back to zero.</p>
-
-        <h2>What can you predict from the file header?</h2>
-
-        <p>Here’s a test you can run on the same 624 images from the Kermany pediatric pneumonia dataset. Read the width of each image before resizing it. Give narrower images a higher score.</p>
-
-        <pre class="rule-card"><code>roc_auc_score(label, -width_px)</code></pre>
-
-        <p>The median image was 1,111 pixels wide in the pneumonia group and 1,762 in the normal group. Pick one at random from each group and the narrower image is the pneumonia case about 95% of the time.</p>
-
-        <p>We trained Anat-HL and ResNet-18 on RSNA images and tested them on these pediatric X-rays. Both models received 512 × 512 images without the original dimensions. But resizing can leave clues, such as blur or how much of the frame the chest fills. <strong>How well could the models rank two images that started out about the same width?</strong></p>
-
-        <div class="table-wrap"><table class="data-table">
-            <thead><tr><th scope="col">Score</th><th scope="col">All images<br>AUROC</th><th scope="col">Similar widths<br>Correct pairs</th></tr></thead>
+        <h2>Why did this X-ray score 0.064?</h2>
+        <p>The first image in the RSNA test set was labeled negative, yet the lungs looked quite different to our function. It returned 0.312. The training mean was 0.209 and the standard deviation was 0.112. After standardization, multiplying by the fitted weight of 0.402 added <strong>0.371</strong> to the raw score, or logit.</p>
+        <figure class="calculator" data-bias="-1.4619631569938778">
+          <figcaption>Six contributions to one test prediction</figcaption>
+          <p class="control">Check a row to replace that measurement with its training mean. All other values stay fixed.</p>
+          <table class="data-table">
+            <thead><tr><th scope="col">Feature</th><th scope="col">Original</th><th scope="col">Logit shift</th><th class="control" scope="col">Use mean</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Width alone</th><td>0.950</td><td>57.73%</td></tr>
-              <tr><th scope="row">Anat-HL</th><td>0.904</td><td>78.64%</td></tr>
-              <tr><th scope="row">ResNet-18</th><td>0.811</td><td>78.28%</td></tr>
+            <tr data-term="0.37137345508492675"><th scope="row"><label for="term-3">Left–right asymmetry</label></th><td>0.312</td><td>+0.371</td><td class="control"><input type="checkbox" id="term-3" aria-label="Use training mean for Left–right asymmetry"></td></tr>
+            <tr data-term="-0.7967902991402004"><th scope="row"><label for="term-4">Heart border loss</label></th><td>0.614</td><td>-0.797</td><td class="control"><input type="checkbox" id="term-4" aria-label="Use training mean for Heart border loss"></td></tr>
+            <tr data-term="-0.7166565996686433"><th scope="row"><label for="term-6">Central vs. upper lung</label></th><td>-0.316</td><td>-0.717</td><td class="control"><input type="checkbox" id="term-6" aria-label="Use training mean for Central vs. upper lung"></td></tr>
+            <tr data-term="0.10860833491449065"><th scope="row"><label for="term-1">Lower perihilar density</label></th><td>0.271</td><td>+0.109</td><td class="control"><input type="checkbox" id="term-1" aria-label="Use training mean for Lower perihilar density"></td></tr>
+            <tr data-term="-0.03775364799290727"><th scope="row"><label for="term-0">Higher perihilar density</label></th><td>0.297</td><td>-0.038</td><td class="control"><input type="checkbox" id="term-0" aria-label="Use training mean for Higher perihilar density"></td></tr>
+            <tr data-term="-0.1468039244701883"><th scope="row"><label for="term-8">Texture uniformity</label></th><td>-0.117</td><td>-0.147</td><td class="control"><input type="checkbox" id="term-8" aria-label="Use training mean for Texture uniformity"></td></tr>
             </tbody>
-          </table></div>
+          </table>
+          <div class="scoreline"><output aria-live="polite">Logit <b id="logit">−2.680</b> &nbsp; → &nbsp; Score <b id="prediction">0.064</b></output><button class="action-btn control" type="button" id="restore">Reset</button></div>
+          <small>The intercept is −1.462. Calculations use unrounded values.</small>
+        </figure>
+        <p>The heart border mattered most. It was clearer than average by our measure, taking 0.797 off the logit. Set that measurement to its training mean and the score rises <strong>from 0.064 to 0.132</strong>. If I thought the model had scored this image too low, I’d start by checking where it drew the heart border and which pixels it sampled on either side.</p>
+        <p>Every number in the table went into the prediction. That explains the arithmetic. It can’t tell us whether the outline was correct or what caused an opacity. To check the calculation yourself, <a href="score.py" download>download the Python example</a> and run <code>python3 score.py</code>. It starts with the six measurements and uses only the standard library.</p>
 
-        <p>After removing duplicates, we had 89,397 pairs. Only 3,136 were within 5% of each other in width. On those pairs the models were less than half a percentage point apart. An image can appear in many pairs. This tells us how much the comparison depends on which cases we include. It doesn’t tell us which cues either model used.</p>
-
-        <h2>What does a rule explain?</h2>
-
-        <p>Take the first X-ray in the RSNA test set. Left–right asymmetry added 0.37 to its score. The heart border term subtracted 0.80. The density difference between the central and upper lung subtracted another 0.72. The six contributions plus the intercept came to −2.68, the model’s raw score before conversion to the 0–1 scale.</p>
-
-        <p>If that −0.80 looks odd, I know what to check. I can pull up the heart outline on this image and inspect the intensity gradients the code sampled along it.</p>
-
-        <h2>When would I use it?</h2>
-
-        <p>With few labeled images, I’d try it. At 1% of RSNA training patients, Anat-HL averaged 0.725 AUROC across the two X-ray views, compared with 0.707 for a ResNet-18 trained from scratch. At 2% the scores were close. With all 22,399 training images, ResNet-18 scored 0.832 and Anat-HL scored 0.744.</p>
-
+        <h2>What happens as we add training images?</h2>
+        <p>We expanded the training set one group of patients at a time. Both methods saw the same patients at each step. We chose rule sets and network checkpoints using only the same 2,899 validation images. On a fixed test set of 4,386 images we calculated AUROC separately for AP and PA views, then averaged the two. That way we compare positive and negative images taken in the same projection.</p>
+        <figure class="curve"><figcaption>RSNA test AUROC averaged across AP and PA views</figcaption>
+          <svg viewBox="0 0 625 289" role="img" aria-label="Anat-HL leads at 0.5% and 1%. The curves meet near 2%, then ResNet-18 pulls ahead. Values follow in the table.">
+          <path class="grid" d="M61 228.0H520"/><text x="48" y="234.0" text-anchor="end">0.65</text>
+          <path class="grid" d="M61 175.5H520"/><text x="48" y="181.5" text-anchor="end">0.70</text>
+          <path class="grid" d="M61 123.0H520"/><text x="48" y="129.0" text-anchor="end">0.75</text>
+          <path class="grid" d="M61 70.5H520"/><text x="48" y="76.5" text-anchor="end">0.80</text>
+          <path class="grid" d="M61 18.0H520"/><text x="48" y="24.0" text-anchor="end">0.85</text>
+          <text x="61.0" y="255" text-anchor="middle">0.5%</text>
+          <text x="120.92" y="255" text-anchor="middle">1%</text>
+          <text x="180.83" y="255" text-anchor="middle">2%</text>
+          <text x="260.04" y="255" text-anchor="middle">5%</text>
+          <text x="319.96" y="255" text-anchor="middle">10%</text>
+          <text x="399.17" y="255" text-anchor="middle">25%</text>
+          <text x="519.0" y="255" text-anchor="middle">100%</text>
+          <g class="series-0"><polyline points="61.0,151.03 120.92,149.35 180.83,140.43 260.04,133.39 319.96,130.04 399.17,127.83 519.0,129.4"/>
+          <circle cx="61.0" cy="151.03" r="4.6"/>
+          <circle cx="120.92" cy="149.35" r="4.6"/>
+          <circle cx="180.83" cy="140.43" r="4.6"/>
+          <circle cx="260.04" cy="133.39" r="4.6"/>
+          <circle cx="319.96" cy="130.04" r="4.6"/>
+          <circle cx="399.17" cy="127.83" r="4.6"/>
+          <circle cx="519.0" cy="129.4" r="4.6"/>
+          <text x="531" y="135.4">Anat-HL</text></g>
+          <g class="series-1"><polyline points="61.0,205.53 120.92,168.25 180.83,138.22 260.04,118.69 319.96,111.45 399.17,74.07 519.0,36.9"/>
+          <rect x="56.75" y="201.28" width="8.5" height="8.5"/>
+          <rect x="116.67" y="164.0" width="8.5" height="8.5"/>
+          <rect x="176.58" y="133.97" width="8.5" height="8.5"/>
+          <rect x="255.79" y="114.44" width="8.5" height="8.5"/>
+          <rect x="315.71" y="107.2" width="8.5" height="8.5"/>
+          <rect x="394.92" y="69.82" width="8.5" height="8.5"/>
+          <rect x="514.75" y="32.65" width="8.5" height="8.5"/>
+          <text x="531" y="42.9">ResNet-18</text></g>
+          <text x="290" y="285" text-anchor="middle">Share of training patients (log scale)</text></svg>
+          <small>Points through 5% are means of five paired runs. Each larger subset was run once.</small>
+        </figure>
+        <p>At both 46 (0.5%) and 93 (1%) patients, Anat-HL led in all five paired runs. At 185 patients (2%) the two methods were close. Increasing the training share from 5% to 100% moved Anat-HL from 0.740 to just 0.744. <strong>If a useful pattern never makes it into the measurements, refitting the weights can’t recover it.</strong></p>
+        <p>The metric matters here. At 1% of training patients the view-averaged result was 0.725 versus 0.707. Pool both views and the order flips, with 0.777 for Anat-HL and 0.783 for ResNet-18.</p>
         <details>
           <summary>All seven training sizes and how we selected models</summary>
-          <p>We drew nested subsets by patient. Neither model used ImageNet weights. LiteSeg had an additional 214 images with heart and lung outlines from Wingspan. Both methods used the same 2,899 RSNA validation images for model selection. These are separate from the training budget.</p>
+          <p>ResNet-18 and LiteSeg both started from random weights. LiteSeg had an additional 214 images with heart and lung outlines from Wingspan. Both methods used the same 2,899 RSNA validation images for model selection. These are separate from the training budget.</p>
+          <p>We used validation AUROC averaged over views to choose between six global measurements, ten global measurements, and ten plus three summaries of a local scorer trained on opacity boxes. With all training patients the last two tied at 0.7791. The ten-feature model came first in the preset order. We used the same validation metric to select one of three ResNet-18 checkpoints.</p>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th scope="col">Training share</th><th scope="col">Anat-HL</th><th scope="col">ResNet-18</th></tr></thead>
             <tbody>
@@ -153,13 +178,11 @@ rerun = score(marked, new_mask)</code></pre>
               <tr><th scope="row">100%</th><td>0.7439</td><td>0.8320</td></tr>
             </tbody>
           </table></div>
-          <p>On 4,386 test images we computed AUROC separately for AP and PA views, then averaged the two. The first four rows show mean ± SD across five paired runs. The last three are single runs. Pooling the views reverses the order at 1%, with 0.777 for Anat-HL and 0.783 for ResNet-18.</p>
+          <p>The first four rows show mean ± SD across five paired runs. The last three are single runs.</p>
         </details>
-
-        <p>For speed, the first question I’d ask is whether the masks are already available. Scoring one X-ray for pneumonia took 0.02 ms once we had the measurements. Drawing the outlines and taking those measurements brought the total to 9.98 ms. ResNet-18 took 4.12 ms.</p>
-
-        <p>We also tried scoring six findings at once on OpenI. With a shared set of measurements, all six scores took 0.054 ms to compute. We estimated about 10 ms per image including segmentation and feature extraction, compared with 17 ms for six separate networks. A single multi-label ResNet was faster than either at 2.87 ms.</p>
-
+        <h2>Taking the measurements costs more than scoring them</h2>
+        <p>From pixels to a single score, Anat-HL took <strong>9.98 ms</strong> per image and ResNet-18 took <strong>4.12 ms</strong>. With the outlines cached, Anat-HL still needed 6.47 ms. With the measurements cached, scoring took 0.021 ms. We could try a different set of weights and see which cases moved without processing the images again.</p>
+        <p>On OpenI we shared the outlines and measurements across six classifiers for findings including pleural effusion and cardiomegaly. Macro AUROC was 0.791 for Anat-HL and 0.779 for a multi-label ResNet-18. Computing all six scores took 0.054 ms. Including image processing, we estimated 10.04 ms for Anat-HL and 17.16 ms for six separate ResNets. One multi-label ResNet returned all six scores in 2.87 ms.</p>
         <details>
           <summary>Results for the six findings and timing details</summary>
           <p>For this separate experiment we trained and validated on OpenI and held out 900 images for testing. The table shows AUROC by finding. Only seven test images were positive for consolidation, and ten each for pneumonia and edema. A few cases can change the rankings.</p>
@@ -175,11 +198,18 @@ rerun = score(marked, new_mask)</code></pre>
               <tr><th scope="row">Macro mean</th><td>—</td><td>0.7908</td><td>0.7787</td></tr>
             </tbody>
           </table></div>
-          <p>We timed 200 individual images after warm-up on an RTX PRO 6000. For six findings, we summed the median times for each stage of Anat-HL and multiplied the single-network time by six for the independent models. The multi-label network returned all six scores in one pass.</p>
+          <p>RSNA timings are medians of 200 batch-one runs after warm-up on an RTX PRO 6000. ResNet evaluated the original and a horizontal flip. Anat-HL used the original alone. For six findings, we summed the median times for each stage of Anat-HL and multiplied the single-network time by six for the independent models. The multi-label network returned all six scores in one pass.</p>
         </details>
-
-        <p>If you run segmentation before classification, save the mask alongside each test score. Then, when an edit in the corner changes a prediction, you can run the edited image with the original mask. Does the change survive?</p>
-        <p class="note-box">These experiments used public research datasets. The scores are uncalibrated for clinical risk.</p>
+        <h2>Can we rule out shortcuts in code?</h2>
+        <p>On 624 pediatric X-rays from Kermany, ranking images by their original width alone, narrowest first, gave an AUROC of 0.950. The pneumonia images tended to be narrower. Our scorer accepts only named anatomical measurements. It has no access to original dimensions, filenames, acquisition metadata or pixels outside the heart and lungs. We used width only for this audit.</p>
+        <p>We could test that restriction directly. Invert every pixel outside the heart and lungs, keep the original outlines, and all 624 scores stay identical. Ask LiteSeg to redraw the outlines and <strong>181 scores change by more than 0.05</strong>. The rules control what the scorer can read. The segmentation network still sees the background.</p>
+        <details>
+          <summary>Two more checks on image width and corner markers</summary>
+          <p>On the pediatric images, the full RSNA models scored 0.904 AUROC for Anat-HL and 0.811 for ResNet-18. After deduplication we kept 3,136 positive–negative pairs whose original widths were within 5%. The models ranked 78.64% and 78.28% of those pairs correctly. Matching changes the case mix and reuses images, so this cannot establish that either model relied on width.</p>
+          <p>We also added a 32 × 32 white square in the top left corner, preserving the heart and lungs. In the older pipeline, 33 scores moved by more than 0.05. That fell to zero after we switched to LiteSeg, estimated intensity ranges from the center of the image and added background perturbations during training. We changed all three together.</p>
+        </details>
+        <p>ResNet-18 was the better classifier on the full RSNA training set. What keeps me interested in the code is a question I can follow up on tomorrow. Is our asymmetry function picking up patients who were rotated when the image was taken? I know which function to change and which images I’d want to test it on.</p>
+        <p class="note-box">This retrospective experiment used public research datasets. The RSNA target is an opacity annotated as suggestive of pneumonia. Scores are uncalibrated for clinical risk.</p>
       </div>
 
       <footer class="colophon">
@@ -206,6 +236,6 @@ rerun = score(marked, new_mask)</code></pre>
     </article>
   </main>
 
-  <script src="essay.js"></script>
+  <script src="essay.js?v=3"></script>
 </body>
 </html>

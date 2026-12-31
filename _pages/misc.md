@@ -8,7 +8,7 @@ nav_order: 6
 ---
 
 **Essays / 随笔:**
-<li> <a href="/essays/heuristic-learning-chest-xray/">胸片角落多了个白块，肺炎评分为什么会变？</a> (<a href="/essays/heuristic-learning-chest-xray/en.html">English</a>)</li>
+<li> <a href="/essays/heuristic-learning-chest-xray/">用 Heuristic Learning 写一个胸片分类器</a> (<a href="/essays/heuristic-learning-chest-xray/en.html">English</a>)</li>
 <li> <a href="/essays/doing-research-like-running-a-restaurant/">做科研越来越像开餐馆 (Why Doing Research Increasingly Feels Like Running a Restaurant)</a></li>
 <p></p>
 
