@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>胸片角落多了个白块，肺炎评分为什么会变？ — Xiaoxiao Li</title>
+  <meta name="description" content="在 624 张胸片上，我们用同一个白块测了两次。沿用原来的心肺轮廓，评分一张都没变。让模型重画轮廓，结果就不同了。">
+  <link rel="alternate" hreflang="zh-CN" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/">
+  <link rel="alternate" hreflang="en" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/en.html">
+  <meta name="author" content="Xiaoxiao (Shaun) Li">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="胸片角落多了个白块，肺炎评分为什么会变？">
+  <meta property="og:description" content="在 624 张胸片上，我们用同一个白块测了两次。沿用原来的心肺轮廓，评分一张都没变。让模型重画轮廓，结果就不同了。">
+  <meta property="og:url" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/">
+  <meta property="og:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="胸片角落多了个白块，肺炎评分为什么会变？">
+  <meta name="twitter:description" content="在 624 张胸片上，我们用同一个白块测了两次。沿用原来的心肺轮廓，评分一张都没变。让模型重画轮廓，结果就不同了。">
+  <meta name="twitter:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="essay.css?v=2">
+</head>
+<body>
+
+  <nav class="topbar" aria-label="Essay navigation">
+    <div class="topbar-inner">
+      <a class="back-link" href="../../">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+        <span>Xiaoxiao Li</span>
+      </a>
+
+      <div class="topbar-title" id="topbarTitle">白块为什么会影响肺炎评分？</div>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色或浅色模式" title="切换深浅色模式">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path><path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path><path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </nav>
+
+  <main class="essay-shell">
+    <article>
+      <header class="essay-header">
+        <div class="kicker">Heuristic Learning</div>
+        <h1 class="essay-title" id="essayTitle">胸片角落多了个白块，肺炎评分为什么会变？</h1>
+        <div class="byline">
+          <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
+          <span class="byline-sep">·</span>
+          <span>约 4 分钟阅读</span>
+          <span class="byline-sep">·</span>
+          <a class="byline-author" lang="en" hreflang="en" href="en.html">English</a>
+        </div>
+      </header>
+
+      <div class="prose">
+        <p class="lead">我们在 624 张儿童胸片的左上角各加了一个白块，避开心脏和双肺。有 33 张片子的肺炎评分变了 0.05 以上。这个分数的范围是 0 到 1。</p>
+
+        <p>评分代码明明把心肺以外的像素都清零了。白块怎么还能影响结果？</p>
+
+        <p><strong>清零之前，模型已经看过整张图了。</strong>它得先画出心肺轮廓，才知道该清掉哪些像素。白块能改变这一步画出来的边界，后面量到的肺内密度也就跟着变了。</p>
+
+        <h2>先把心肺轮廓固定下来</h2>
+
+        <p>读到翁家翌（Jiayi Weng）关于 Heuristic Learning 的工作后，我想试试能不能把读片时关心的问题写成代码。左右肺对应位置的亮度差有多大？心脏和肺交界的地方，边缘有多清楚？</p>
+
+        <p>我们把这套模型叫作 Anat-HL。<code>segment</code> 画出心肺轮廓，生成一张掩膜。<code>score</code> 在掩膜里做测量，把结果加权求和。要查白块影响了哪一步，只要把同一张改过的图算两遍，一遍沿用旧轮廓，一遍重画。</p>
+
+        <pre class="rule-card"><code>mask = segment(x)
+marked = add_square(x, mask)
+
+original = score(x, mask)
+fixed = score(marked, mask)
+new_mask = segment(marked)
+rerun = score(marked, new_mask)</code></pre>
+
+        <p>我们用 32 × 32 像素的白块做测试，保留原轮廓内的每个像素。沿用原轮廓时，新版模型给出的 624 个分数和原来完全相同。让它重画轮廓，分数就有了变化。</p>
+
+        <figure class="marker-chart"><figcaption>加白块前后的平均绝对分差</figcaption>
+          <div class="bar-row"><span>旧版 Anat-HL</span><div aria-hidden="true"><i style="width:92.19%"></i></div><b>0.0166</b></div>
+          <div class="bar-row"><span>新版 LiteSeg</span><div aria-hidden="true"><i style="width:9.34%"></i></div><b>0.0017</b></div>
+          <div class="bar-row"><span>ResNet-18</span><div aria-hidden="true"><i style="width:15.86%"></i></div><b>0.0029</b></div>
+          <div class="bar-row"><span>新版，固定轮廓</span><div aria-hidden="true"><i style="width:0.00%"></i></div><b>0.0000</b></div>
+          <small>624 张胸片，分数范围为 0 到 1。各模型没有做统一的概率校准。</small>
+        </figure>
+
+        <p>新旧两版差在哪儿？旧版用整张图估计亮度范围，角落也参与计算。新版换了一个更小的分割网络 LiteSeg，只用画面中央估计亮度范围。训练时，我们还在心肺外随机加标记，要求模型在改图前后画出尽量一致的轮廓。改完这几处，分数变化超过 0.05 的片子从 33 张降到了 0 张。</p>
+
+        <p>那把整个背景反色呢？我们把心肺外的每个像素从 <code>x</code> 改成 <code>255 − x</code>。重新分割后，新版模型有 <strong>181 张</strong>片子的分数变化超过 0.05。固定轮廓时，依然是 0 张。</p>
+
+        <h2>只看图片有多宽，AUROC 就有 0.95</h2>
+
+        <p>这 624 张片子来自 Kermany 儿科肺炎测试集。你可以用一行代码做个检查。把原图宽度取负数当作预测分数，直接跟标签比。</p>
+
+        <pre class="rule-card"><code>roc_auc_score(label, -width_px)</code></pre>
+
+        <p>肺炎组的原图宽度中位数是 1,111 像素，正常组是 1,762 像素。从两组各抽一张，猜较窄的那张是肺炎，大约 95% 的时候都能猜对。</p>
+
+        <p>我们在 RSNA 数据上训练了 Anat-HL 和 ResNet-18，再拿到这批儿科胸片上测试。两个模型看到的都是 512 × 512 的图，拿不到原图宽度。但缩放留下的模糊程度、胸廓在画面里占多大，仍可能跟原图尺寸有关。我更想知道，<strong>如果两张片子原本就差不多宽，模型还能排对吗？</strong></p>
+
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">排序依据</th><th scope="col">全部图像<br>AUROC</th><th scope="col">宽度相近时<br>排对的比例</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">只用原图宽度</th><td>0.950</td><td>57.73%</td></tr>
+              <tr><th scope="row">Anat-HL</th><td>0.904</td><td>78.64%</td></tr>
+              <tr><th scope="row">ResNet-18</th><td>0.811</td><td>78.28%</td></tr>
+            </tbody>
+          </table></div>
+
+        <p>去重后，把每张肺炎片和每张正常片两两配对，共有 89,397 对。只留下宽度相差不超过 5% 的 3,136 对，两个模型排对的比例就很接近了。这里同一张片子会反复出现，比较的病例也变了。我们还不能据此断定模型用了宽度这条线索。</p>
+
+        <h2>规则具体解释了什么？</h2>
+
+        <p>拿 RSNA 测试集的第一张片子举例。左右肺不对称这一项给分数加了 0.37，心缘这一项减了 0.80，肺门和肺尖的密度差又减了 0.72。把六项贡献和截距相加，就得到模型输出的 −2.68。这里用的是转成 0 到 1 之前的原始分数。</p>
+
+        <p>如果我觉得心缘那一项扣得太多，可以直接回到这张片子，检查心脏轮廓画在哪儿、沿边界量到的梯度是多少。对我来说，这是把规则写出来最实用的地方。</p>
+
+        <h2>什么时候值得用这套方法？</h2>
+
+        <p>标注很少时，值得试。用 RSNA 训练患者的 1% 做实验，按拍摄体位分别算 AUROC 再取平均，Anat-HL 是 0.725，从零训练的 ResNet-18 是 0.707。用到 2% 时，两者已经很接近。用完 22,399 张训练片，ResNet-18 以 0.832 对 0.744 领先。</p>
+
+        <details>
+          <summary>查看七档训练量的结果和选型方法</summary>
+          <p>我们按患者抽取嵌套子集。两边都没有使用 ImageNet 权重，LiteSeg 另外用过 214 张 Wingspan 心肺轮廓标注。每轮只用固定的 2,899 张 RSNA 验证片选模型。训练比例不含这批验证片。</p>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">训练比例</th><th scope="col">Anat-HL</th><th scope="col">ResNet-18</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">0.5%</th><td>0.7233 ± 0.0154</td><td>0.6714 ± 0.0281</td></tr>
+              <tr><th scope="row">1%</th><td>0.7249 ± 0.0198</td><td>0.7069 ± 0.0220</td></tr>
+              <tr><th scope="row">2%</th><td>0.7334 ± 0.0139</td><td>0.7355 ± 0.0086</td></tr>
+              <tr><th scope="row">5%</th><td>0.7401 ± 0.0058</td><td>0.7541 ± 0.0126</td></tr>
+              <tr><th scope="row">10%</th><td>0.7433</td><td>0.7610</td></tr>
+              <tr><th scope="row">25%</th><td>0.7454</td><td>0.7966</td></tr>
+              <tr><th scope="row">100%</th><td>0.7439</td><td>0.8320</td></tr>
+            </tbody>
+          </table></div>
+          <p>测试集共 4,386 张。表中是前后位和后前位 AUROC 的等权平均。前四档为五次配对实验的均值 ± 标准差，后三档各一次。若把两种体位混在一起算，1% 档为 0.777 对 0.783，领先顺序会换过来。</p>
+        </details>
+
+        <p>如果关心推理速度，得看手头已经算好了什么。单张胸片只算肺炎分数，规则本身只花 0.02 毫秒。算上画轮廓和提取征象，就要 9.98 毫秒，ResNet-18 用了 4.12 毫秒。</p>
+
+        <p>我们还在 OpenI 上试了同时评估六项胸片征象。共用一套心肺轮廓，六个评分器合计只花 0.054 毫秒。连同前面的步骤，估算每张约 10 毫秒。分别跑六个网络约需 17 毫秒，但一个多标签 ResNet 只要 2.87 毫秒。</p>
+
+        <details>
+          <summary>查看 OpenI 六项结果和计时方法</summary>
+          <p>这次单独在 OpenI 上训练和验证，留出 900 张做测试。下表列出各项 AUROC。实变只有 7 张阳性，肺炎和肺水肿各有 10 张，个别病例就可能改变排名。</p>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">征象</th><th scope="col">阳性数</th><th scope="col">Anat-HL</th><th scope="col">多标签 CNN</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">实变</th><td>7</td><td>0.7212</td><td>0.8338</td></tr>
+              <tr><th scope="row">肺不张</th><td>76</td><td>0.6736</td><td>0.7619</td></tr>
+              <tr><th scope="row">胸腔积液</th><td>33</td><td>0.8565</td><td>0.7946</td></tr>
+              <tr><th scope="row">肺水肿</th><td>10</td><td>0.899</td><td>0.8417</td></tr>
+              <tr><th scope="row">心影增大</th><td>74</td><td>0.896</td><td>0.8691</td></tr>
+              <tr><th scope="row">肺炎</th><td>10</td><td>0.6982</td><td>0.5714</td></tr>
+              <tr><th scope="row">宏平均</th><td>—</td><td>0.7908</td><td>0.7787</td></tr>
+            </tbody>
+          </table></div>
+          <p>单张计时使用 RTX PRO 6000，预热后测 200 次。六项任务的耗时按各阶段中位数相加，六个独立网络按单个网络耗时乘六估算。多标签网络一次输出六项。</p>
+        </details>
+
+        <p>如果你也在做先分割再分类的模型，我建议在测试里多留一份原始掩膜。下次一张图只改了角落，分数却跟着变了，就可以立刻做一次对照。用旧掩膜再算一遍，看看变化还在不在。</p>
+        <p class="note-box">本文记录的是公开数据集上的研究实验。文中的分数没有经过临床风险校准。</p>
+      </div>
+
+      <footer class="colophon">
+        <div class="author-card">
+          <img class="author-avatar" src="../../assets/img/prof_pic.jpg" alt="Xiaoxiao Li" width="48" height="48">
+          <div class="author-meta">
+            <a class="author-name" href="../../">Xiaoxiao (Shaun) Li</a>
+            <span class="author-role">Associate Professor, UBC · AI Researcher</span>
+          </div>
+        </div>
+
+        <div class="colophon-actions">
+          <button class="action-btn" id="copyLinkBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span id="copyLinkLabel">复制链接</span>
+          </button>
+          <a class="action-btn" href="en.html" lang="en" hreflang="en">English</a>
+          <a class="action-btn" href="../../">返回主页</a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script src="essay.js"></script>
+</body>
+</html>

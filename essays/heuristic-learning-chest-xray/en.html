@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How a white square in the corner of an X-ray changed the pneumonia score — Xiaoxiao Li</title>
+  <meta name="description" content="Our scoring code ignored every pixel outside the heart and lungs. A small white square still changed the result. Reusing the original mask showed us why.">
+  <link rel="alternate" hreflang="zh-CN" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/">
+  <link rel="alternate" hreflang="en" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/en.html">
+  <meta name="author" content="Xiaoxiao (Shaun) Li">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How a white square in the corner of an X-ray changed the pneumonia score">
+  <meta property="og:description" content="Our scoring code ignored every pixel outside the heart and lungs. A small white square still changed the result. Reusing the original mask showed us why.">
+  <meta property="og:url" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/en.html">
+  <meta property="og:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How a white square in the corner of an X-ray changed the pneumonia score">
+  <meta name="twitter:description" content="Our scoring code ignored every pixel outside the heart and lungs. A small white square still changed the result. Reusing the original mask showed us why.">
+  <meta name="twitter:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="essay.css?v=2">
+</head>
+<body>
+
+  <nav class="topbar" aria-label="Essay navigation">
+    <div class="topbar-inner">
+      <a class="back-link" href="../../">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+        <span>Xiaoxiao Li</span>
+      </a>
+
+      <div class="topbar-title" id="topbarTitle">The white square test</div>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path><path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path><path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </nav>
+
+  <main class="essay-shell">
+    <article>
+      <header class="essay-header">
+        <div class="kicker">Heuristic Learning</div>
+        <h1 class="essay-title" id="essayTitle">How a white square in the corner of an X-ray changed the pneumonia score</h1>
+        <div class="byline">
+          <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
+          <span class="byline-sep">·</span>
+          <span>4 min read</span>
+          <span class="byline-sep">·</span>
+          <a class="byline-author" lang="zh-CN" hreflang="zh-CN" href="./">中文</a>
+        </div>
+      </header>
+
+      <div class="prose">
+        <p class="lead">We added a small white square to the top left corner of 624 pediatric chest X-rays. We left the heart and lungs untouched. On 33 images, our original model’s pneumonia score moved by more than 0.05 on a scale of 0 to 1.</p>
+
+        <p>I could point to the exact line of code that set every pixel outside the heart and lungs to zero. So how did the square get through?</p>
+
+        <p><strong>By the time that line ran, the model had already seen the whole image.</strong> A segmentation network had to draw the outlines of the heart and lungs to decide which pixels to discard. The square could shift those outlines, changing what we measured inside them.</p>
+
+        <h2>Run the same image twice</h2>
+
+        <p>Jiayi Weng’s work on heuristic learning got me interested in writing down what a chest X-ray classifier should measure. How different are corresponding regions of the two lungs? How sharp is the border between the heart and the lung? We built a model, Anat-HL, that measures each feature and adds up its contributions to a score.</p>
+
+        <p>That gave us a simple way to find where the square was getting in. Save the original outlines, or mask, and use them a second time.</p>
+
+        <pre class="rule-card"><code>mask = segment(x)
+marked = add_square(x, mask)
+
+original = score(x, mask)
+fixed = score(marked, mask)
+new_mask = segment(marked)
+rerun = score(marked, new_mask)</code></pre>
+
+        <p>The square was 32 × 32 pixels. We preserved any pixels that overlapped the original heart or lung masks. With the newer version of Anat-HL, <code>fixed</code> matched <code>original</code> exactly on all 624 images. The scores started to move only when we asked the network to redraw the outlines.</p>
+
+        <figure class="marker-chart"><figcaption>Mean absolute change in score after adding the square</figcaption>
+          <div class="bar-row"><span>Original pipeline</span><div aria-hidden="true"><i style="width:92.19%"></i></div><b>0.0166</b></div>
+          <div class="bar-row"><span>LiteSeg pipeline</span><div aria-hidden="true"><i style="width:9.34%"></i></div><b>0.0017</b></div>
+          <div class="bar-row"><span>ResNet-18</span><div aria-hidden="true"><i style="width:15.86%"></i></div><b>0.0029</b></div>
+          <div class="bar-row"><span>LiteSeg, mask fixed</span><div aria-hidden="true"><i style="width:0.00%"></i></div><b>0.0000</b></div>
+          <small>624 X-rays. Scores range from 0 to 1 and do not share a common probability calibration.</small>
+        </figure>
+
+        <p>Our original segmentation pipeline used the entire image to set the intensity scale, corners included. We switched to a smaller network, LiteSeg, and used only the center of the image to set that scale. During training we added random marks outside the heart and lungs and penalized changes in the outlines. With these changes, the number of scores that moved by more than 0.05 fell from 33 to zero.</p>
+
+        <p>How far does that result generalize? We inverted every pixel outside the heart and lungs and ran LiteSeg again. This time, <strong>181 scores</strong> moved by more than 0.05. Reuse the original mask and the count goes back to zero.</p>
+
+        <h2>What can you predict from the file header?</h2>
+
+        <p>Here’s a test you can run on the same 624 images from the Kermany pediatric pneumonia dataset. Read the width of each image before resizing it. Give narrower images a higher score.</p>
+
+        <pre class="rule-card"><code>roc_auc_score(label, -width_px)</code></pre>
+
+        <p>The median image was 1,111 pixels wide in the pneumonia group and 1,762 in the normal group. Pick one at random from each group and the narrower image is the pneumonia case about 95% of the time.</p>
+
+        <p>We trained Anat-HL and ResNet-18 on RSNA images and tested them on these pediatric X-rays. Both models received 512 × 512 images without the original dimensions. But resizing can leave clues, such as blur or how much of the frame the chest fills. <strong>How well could the models rank two images that started out about the same width?</strong></p>
+
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">Score</th><th scope="col">All images<br>AUROC</th><th scope="col">Similar widths<br>Correct pairs</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Width alone</th><td>0.950</td><td>57.73%</td></tr>
+              <tr><th scope="row">Anat-HL</th><td>0.904</td><td>78.64%</td></tr>
+              <tr><th scope="row">ResNet-18</th><td>0.811</td><td>78.28%</td></tr>
+            </tbody>
+          </table></div>
+
+        <p>After removing duplicates, we had 89,397 pairs. Only 3,136 were within 5% of each other in width. On those pairs the models were less than half a percentage point apart. An image can appear in many pairs. This tells us how much the comparison depends on which cases we include. It doesn’t tell us which cues either model used.</p>
+
+        <h2>What does a rule explain?</h2>
+
+        <p>Take the first X-ray in the RSNA test set. Left–right asymmetry added 0.37 to its score. The heart border term subtracted 0.80. The density difference between the central and upper lung subtracted another 0.72. The six contributions plus the intercept came to −2.68, the model’s raw score before conversion to the 0–1 scale.</p>
+
+        <p>If that −0.80 looks odd, I know what to check. I can pull up the heart outline on this image and inspect the intensity gradients the code sampled along it.</p>
+
+        <h2>When would I use it?</h2>
+
+        <p>With few labeled images, I’d try it. At 1% of RSNA training patients, Anat-HL averaged 0.725 AUROC across the two X-ray views, compared with 0.707 for a ResNet-18 trained from scratch. At 2% the scores were close. With all 22,399 training images, ResNet-18 scored 0.832 and Anat-HL scored 0.744.</p>
+
+        <details>
+          <summary>All seven training sizes and how we selected models</summary>
+          <p>We drew nested subsets by patient. Neither model used ImageNet weights. LiteSeg had an additional 214 images with heart and lung outlines from Wingspan. Both methods used the same 2,899 RSNA validation images for model selection. These are separate from the training budget.</p>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">Training share</th><th scope="col">Anat-HL</th><th scope="col">ResNet-18</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">0.5%</th><td>0.7233 ± 0.0154</td><td>0.6714 ± 0.0281</td></tr>
+              <tr><th scope="row">1%</th><td>0.7249 ± 0.0198</td><td>0.7069 ± 0.0220</td></tr>
+              <tr><th scope="row">2%</th><td>0.7334 ± 0.0139</td><td>0.7355 ± 0.0086</td></tr>
+              <tr><th scope="row">5%</th><td>0.7401 ± 0.0058</td><td>0.7541 ± 0.0126</td></tr>
+              <tr><th scope="row">10%</th><td>0.7433</td><td>0.7610</td></tr>
+              <tr><th scope="row">25%</th><td>0.7454</td><td>0.7966</td></tr>
+              <tr><th scope="row">100%</th><td>0.7439</td><td>0.8320</td></tr>
+            </tbody>
+          </table></div>
+          <p>On 4,386 test images we computed AUROC separately for AP and PA views, then averaged the two. The first four rows show mean ± SD across five paired runs. The last three are single runs. Pooling the views reverses the order at 1%, with 0.777 for Anat-HL and 0.783 for ResNet-18.</p>
+        </details>
+
+        <p>For speed, the first question I’d ask is whether the masks are already available. Scoring one X-ray for pneumonia took 0.02 ms once we had the measurements. Drawing the outlines and taking those measurements brought the total to 9.98 ms. ResNet-18 took 4.12 ms.</p>
+
+        <p>We also tried scoring six findings at once on OpenI. With a shared set of measurements, all six scores took 0.054 ms to compute. We estimated about 10 ms per image including segmentation and feature extraction, compared with 17 ms for six separate networks. A single multi-label ResNet was faster than either at 2.87 ms.</p>
+
+        <details>
+          <summary>Results for the six findings and timing details</summary>
+          <p>For this separate experiment we trained and validated on OpenI and held out 900 images for testing. The table shows AUROC by finding. Only seven test images were positive for consolidation, and ten each for pneumonia and edema. A few cases can change the rankings.</p>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">Finding</th><th scope="col">Positive</th><th scope="col">Anat-HL</th><th scope="col">Multi-label CNN</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Consolidation</th><td>7</td><td>0.7212</td><td>0.8338</td></tr>
+              <tr><th scope="row">Atelectasis</th><td>76</td><td>0.6736</td><td>0.7619</td></tr>
+              <tr><th scope="row">Pleural effusion</th><td>33</td><td>0.8565</td><td>0.7946</td></tr>
+              <tr><th scope="row">Edema</th><td>10</td><td>0.899</td><td>0.8417</td></tr>
+              <tr><th scope="row">Cardiomegaly</th><td>74</td><td>0.896</td><td>0.8691</td></tr>
+              <tr><th scope="row">Pneumonia</th><td>10</td><td>0.6982</td><td>0.5714</td></tr>
+              <tr><th scope="row">Macro mean</th><td>—</td><td>0.7908</td><td>0.7787</td></tr>
+            </tbody>
+          </table></div>
+          <p>We timed 200 individual images after warm-up on an RTX PRO 6000. For six findings, we summed the median times for each stage of Anat-HL and multiplied the single-network time by six for the independent models. The multi-label network returned all six scores in one pass.</p>
+        </details>
+
+        <p>If you run segmentation before classification, save the mask alongside each test score. Then, when an edit in the corner changes a prediction, you can run the edited image with the original mask. Does the change survive?</p>
+        <p class="note-box">These experiments used public research datasets. The scores are uncalibrated for clinical risk.</p>
+      </div>
+
+      <footer class="colophon">
+        <div class="author-card">
+          <img class="author-avatar" src="../../assets/img/prof_pic.jpg" alt="Xiaoxiao Li" width="48" height="48">
+          <div class="author-meta">
+            <a class="author-name" href="../../">Xiaoxiao (Shaun) Li</a>
+            <span class="author-role">Associate Professor, UBC · AI Researcher</span>
+          </div>
+        </div>
+
+        <div class="colophon-actions">
+          <button class="action-btn" id="copyLinkBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span id="copyLinkLabel">Copy link</span>
+          </button>
+          <a class="action-btn" href="./" lang="zh-CN" hreflang="zh-CN">中文原文</a>
+          <a class="action-btn" href="../../">Home</a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script src="essay.js"></script>
+</body>
+</html>
