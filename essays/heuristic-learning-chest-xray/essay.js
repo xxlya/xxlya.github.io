@@ -77,6 +77,31 @@
     }
   }
 
+  // Replacing a measurement by its training mean sets its standardized term to zero.
+  var calculator = document.querySelector(".calculator");
+  if (calculator) {
+    var rows = calculator.querySelectorAll("tr[data-term]");
+    var updateScore = function () {
+      var logit = Number(calculator.dataset.bias);
+      rows.forEach(function (row) {
+        var useMean = row.querySelector("input").checked;
+        var contribution = useMean ? 0 : Number(row.dataset.term);
+        row.classList.toggle("replaced", useMean);
+        row.cells[2].textContent = (contribution > 0 ? "+" : "") + contribution.toFixed(3);
+        logit += contribution;
+      });
+      document.getElementById("logit").textContent = logit.toFixed(3);
+      document.getElementById("prediction").textContent = (1 / (1 + Math.exp(-logit))).toFixed(3);
+    };
+    calculator.addEventListener("change", updateScore);
+    document.getElementById("restore").addEventListener("click", function () {
+      rows.forEach(function (row) { row.querySelector("input").checked = false; });
+      updateScore();
+    });
+    calculator.classList.add("interactive");
+    updateScore();
+  }
+
   var copyBtn = document.getElementById("copyLinkBtn");
   var copyLabel = document.getElementById("copyLinkLabel");
   if (copyBtn && copyLabel) {

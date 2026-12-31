@@ -237,28 +237,39 @@ html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 .byline-author:hover { color: var(--accent); }
 .byline-sep { opacity: 0.45; }
 
-/* Keep labels selectable and readable at phone widths. */
-.marker-chart {
+/* Test prediction and learning curve */
+.prose figure {
   margin: 1.8em 0;
   padding: 1.15rem 0;
   border-block: 1px solid var(--rule-strong);
-  font: 14px/1.5 var(--font-sans);
+  font: 15px/1.55 var(--font-sans);
   letter-spacing: normal;
 }
-.marker-chart figcaption { margin-bottom: 1.1rem; font-weight: 600; }
-.marker-chart small { display: block; margin-top: 1rem; color: var(--ink-soft); font-size: 13px; }
-.bar-row {
-  display: grid;
-  grid-template-columns: 9.5em 1fr 4em;
+.prose figcaption { margin-bottom: 0.85rem; font-weight: 600; }
+.prose figure small { display: block; margin-top: 0.85rem; color: var(--ink-soft); font-size: 13px; }
+.curve svg { display: block; width: 100%; height: auto; font-size: 17px; overflow: visible; }
+.curve .grid { stroke: var(--rule-strong); }
+.curve text { fill: currentColor; font-variant-numeric: tabular-nums; }
+.curve .series-0 { color: var(--accent); }
+.curve .series-1 { color: var(--sage); }
+.curve g { fill: currentColor; font-weight: 600; }
+.curve polyline { fill: none; stroke: currentColor; stroke-width: 3; }
+.curve .series-1 polyline { stroke-dasharray: 7 4; }
+.calculator:not(.interactive) .control { display: none; }
+.calculator.interactive label { cursor: pointer; }
+.calculator input { width: 19px; height: 19px; cursor: pointer; accent-color: var(--accent); vertical-align: middle; }
+.calculator tr.replaced { background: var(--accent-soft); }
+.calculator tr.replaced td:nth-child(2) { text-decoration: line-through; }
+.calculator .scoreline {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75em;
-  margin-block: 0.65em;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
 }
-.bar-row div { background: var(--rule); }
-.bar-row i { display: block; height: 0.72em; background: var(--sage); }
-.bar-row:first-of-type i { background: var(--accent); }
-.bar-row:nth-of-type(3) i { background: var(--slate); }
-.bar-row b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.calculator output b:last-child { font-size: 1.25em; color: var(--accent); }
 
 /* Prose */
 .prose {
@@ -423,7 +434,9 @@ html.js-reveal .reveal:not(.is-visible) { opacity: 0; transform: translateY(14px
 
 @media (max-width: 720px) {
   .rule-card { font-size: clamp(11px, 3.3vw, 13.5px); padding: 12px; }
-  .bar-row { font-size: 12px; grid-template-columns: 8.6em 1fr 3.6em; gap: 0.45em; }
+  .calculator .scoreline { font-size: 13px; }
+  .calculator .action-btn { padding: 6px 10px; }
+  .curve svg { font-size: 19px; }
   .data-table { font-size: clamp(11px, 3.25vw, 14px); }
   .data-table th, .data-table td { padding: 0.5rem 0.25rem; }
   .essay-title { font-size: clamp(1.6rem, 6.6vw, 2.3rem); }
