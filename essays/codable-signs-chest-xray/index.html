@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>把读片的眼力写成代码 — Xiaoxiao Li</title>
+  <meta name="description" content="左右肺对不对称、心缘清不清楚，这些读片经验可以写成 Python 函数。每个分数都能逐项查账，换到另一家医院，它的表现有好有坏。">
+  <link rel="alternate" hreflang="zh-CN" href="https://xxlya.github.io/essays/codable-signs-chest-xray/">
+  <link rel="alternate" hreflang="en" href="https://xxlya.github.io/essays/codable-signs-chest-xray/en.html">
+  <meta name="author" content="Xiaoxiao (Shaun) Li">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="把读片的眼力写成代码">
+  <meta property="og:description" content="左右肺对不对称、心缘清不清楚，这些读片经验可以写成 Python 函数。每个分数都能逐项查账，换到另一家医院，它的表现有好有坏。">
+  <meta property="og:url" content="https://xxlya.github.io/essays/codable-signs-chest-xray/">
+  <meta property="og:image" content="https://xxlya.github.io/essays/codable-signs-chest-xray/images/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="把读片的眼力写成代码">
+  <meta name="twitter:description" content="左右肺对不对称、心缘清不清楚，这些读片经验可以写成 Python 函数。每个分数都能逐项查账，换到另一家医院，它的表现有好有坏。">
+  <meta name="twitter:image" content="https://xxlya.github.io/essays/codable-signs-chest-xray/images/og-cover.jpg">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="essay.css?v=5">
+</head>
+<body>
+
+  <nav class="topbar" aria-label="Essay navigation">
+    <div class="topbar-inner">
+      <a class="back-link" href="../../">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+        <span>Xiaoxiao Li</span>
+      </a>
+
+      <div class="topbar-title" id="topbarTitle">Codable Signs</div>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色或浅色模式" title="切换深浅色模式">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path><path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path><path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </nav>
+
+  <main class="essay-shell">
+    <article>
+      <header class="essay-header">
+        <h1 class="essay-title" id="essayTitle">把读片的眼力写成代码</h1>
+        <div class="byline">
+          <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
+          <span class="byline-sep">·</span>
+          <span>约 6 分钟阅读</span>
+          <span class="byline-sep">·</span>
+          <a class="byline-author" lang="en" hreflang="en" href="en.html">English</a>
+        </div>
+      </header>
+
+      <div class="prose">
+<p class="lead">看胸片的时候，医生常会比一比左右两边的肺。一边比另一边白，就多看两眼。心脏的边缘本来应该很清楚，要是有一段糊了，紧挨着它的肺里可能有东西。</p>
+<p>这些经验说得出来，应该也能写成代码。我们挑了十条，每条写成一个 Python 函数，从片子上量出一个数，再加权求和，判断有没有疑似肺炎的阴影。我把这种做法叫作 <strong>Codable Signs</strong>，写得成代码的征象。</p>
+<p>我最想知道两件事。模型给出一个分数，能不能查清楚它是怎么算的？换一家医院的片子，它还管不管用？</p>
+
+<h2>先教代码比较左右肺</h2>
+<p>人说一句“两边不一样”就够了，写代码得把每一步讲明白。先描出两边肺的轮廓，把其中一侧翻过来，跟另一侧叠在一起，再一格一格相减。</p>
+<figure class="wide lungfig" data-play="播放" data-pause="暂停"><div class="fighead"><figcaption>把“两边不一样”写成四行代码</figcaption><button class="action-btn" id="lungPlay" type="button">暂停</button></div>
+<div class="lunggrid"><svg id="lungSvg" viewBox="0 0 360 290" role="img" aria-label="示意动画：描出两侧肺，翻转右侧的肺并叠在左侧，逐格相减，合成一个不对称数值"></svg><ol><li><button type="button" data-step="0"><b>描出左右肺</b><code>left, right = segment(image)</code></button></li><li><button type="button" data-step="1"><b>翻过来，叠在一起</b><code>right = align(flip(right), left)</code></button></li><li><button type="button" data-step="2"><b>逐格相减</b><code>diff = abs(left[valid] - right[valid])</code></button></li><li><button type="button" data-step="3"><b>合成一个数</b><code>0.5 * (diff.mean() + percentile(diff, 85))</code></button></li></ol></div>
+<div class="knobs"><label>阴影大小 <span>占肺野 <span id="areaOut"></span></span><input id="kSize" type="range" min="4" max="45" value="24"></label><label>阴影浓度 <span id="densOut"></span><input id="kDens" type="range" min="0" max="100" value="65"></label></div>
+<div class="readout"><span>平均差 <b id="rMean"></b></span><span>第 85 百分位 <b id="rP85"></b></span><span class="final">不对称程度 <b id="rRes"></b></span></div><small>肺和阴影都是画出来的示意图，数值按图中的格子现算。代码略有简化。</small></figure>
+<p>最后一行是改过的。早期版本只算平均差，一小片阴影摊到整个肺上，很容易就被冲淡了，所以又加了第 85 百分位。改完还是有漏洞。你把上面的阴影缩到肺野的 15% 以下，再调浓度，第 85 百分位几乎不动。知道漏在哪一行，就知道下一版该改哪里。</p>
+<p>描轮廓这一步，我们用了一个小神经网络。它学过 214 张标好心肺轮廓的胸片，没见过肺炎标签，训练完就固定下来。后面怎么量，全写在代码里。写代码有编程智能体帮忙，跑一遍，翻一翻判错的片子，再回去改函数。这个路子受了翁家翌 <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a> 的启发。</p>
+
+<h2>0.064 分是怎么算出来的</h2>
+<p>肺炎标签只用来定每条征象占多大分量。方向是我们事先规定的，量出来的数越大，越像有问题，训练时不许反过来。十条征象，用全部训练数据拟合之后，有六条留了下来。</p>
+<p>下面是测试集里的第一张片子，标注为阴性，模型给了 0.064。勾选任意一行，可以看看这一项要是换成训练集的平均水平，分数会变成多少。</p>
+<figure class="calculator" data-bias="-1.4619631569938778">
+          <figcaption>一张测试胸片的六项得分</figcaption>
+          <p class="control">勾选任意一行，把这一项换成训练集均值，其他测量保持不变。</p>
+          <table class="data-table">
+            <thead><tr><th scope="col">征象</th><th scope="col">原值</th><th scope="col">贡献</th><th class="control" scope="col">用均值</th></tr></thead>
+            <tbody>
+            <tr data-term="0.37137345508492675"><th scope="row"><label for="term-3">左右肺不对称</label></th><td>0.312</td><td>+0.371</td><td class="control"><input type="checkbox" id="term-3" aria-label="用训练均值替换左右肺不对称"></td></tr>
+            <tr data-term="-0.7967902991402004"><th scope="row"><label for="term-4">心缘模糊程度</label></th><td>0.614</td><td>-0.797</td><td class="control"><input type="checkbox" id="term-4" aria-label="用训练均值替换心缘模糊程度"></td></tr>
+            <tr data-term="-0.7166565996686433"><th scope="row"><label for="term-6">肺门区与上肺野密度差</label></th><td>-0.316</td><td>-0.717</td><td class="control"><input type="checkbox" id="term-6" aria-label="用训练均值替换肺门区与上肺野密度差"></td></tr>
+            <tr data-term="0.10860833491449065"><th scope="row"><label for="term-1">肺门区密度（较低侧）</label></th><td>0.271</td><td>+0.109</td><td class="control"><input type="checkbox" id="term-1" aria-label="用训练均值替换肺门区密度（较低侧）"></td></tr>
+            <tr data-term="-0.03775364799290727"><th scope="row"><label for="term-0">肺门区密度（较高侧）</label></th><td>0.297</td><td>-0.038</td><td class="control"><input type="checkbox" id="term-0" aria-label="用训练均值替换肺门区密度（较高侧）"></td></tr>
+            <tr data-term="-0.1468039244701883"><th scope="row"><label for="term-8">肺内纹理均匀度</label></th><td>-0.117</td><td>-0.147</td><td class="control"><input type="checkbox" id="term-8" aria-label="用训练均值替换肺内纹理均匀度"></td></tr>
+            </tbody>
+          </table>
+          <div class="scoreline"><output aria-live="polite">Logit <b id="logit">−2.680</b> &nbsp; → &nbsp; 评分 <b id="prediction">0.064</b></output><button class="action-btn control" type="button" id="restore">还原</button></div>
+          <small>截距为 −1.462。计算时使用未舍入的数值。</small>
+        </figure>
+<p>这张片子左右差得不少，单看这一条，分数要往上加。但它的心缘比平均水平清楚，又把分数拉了下来。把心缘那一项换成平均值，0.064 就变成 0.132。</p>
+<p>要是有医生觉得这个分数给低了，我们可以打开心缘那个函数，看看轮廓描在哪儿，取了哪些像素。表里的六项加上截距，就是模型算分的全部依据。当然，算得清楚不等于看得对，轮廓描歪了，后面的数也会跟着错。想自己算一遍，可以<a href="score.py" download>下载这段 Python</a>，不用装别的包。</p>
+
+<h2>换一家医院，还管用吗</h2>
+<p>我们用美国的 RSNA 胸片训练，然后一个参数都不改，直接拿去测另外两批片子。一批是广州的儿童胸片（Kermany），另一批来自美国印第安纳（OpenI）。对照组是从零训练的 ResNet-18，两边用同一批训练患者。</p>
+<figure class="wide transfer"><figcaption>只在 RSNA 上训练，拿到三个地方测</figcaption>
+<div class="legend"><span><i class="k-ours"></i>Codable Signs</span><span><i class="k-res"></i>ResNet-18</span></div>
+<div class="panels"><div class="panel"><h3>广州儿童片（Kermany）</h3><svg viewBox="0 0 272 218" role="img" aria-label="广州儿童片（Kermany）: 0.5% 0.865 vs 0.749; 1% 0.869 vs 0.765; 2% 0.882 vs 0.796; 5% 0.896 vs 0.795; 10% 0.903 vs 0.841; 25% 0.901 vs 0.849; 100% 0.904 vs 0.811"><path class="grid" d="M34 178.0H230"/><text class="tick" x="27" y="182.0" text-anchor="end">0.5</text><path class="grid" d="M34 141.6H230"/><text class="tick" x="27" y="145.6" text-anchor="end">0.6</text><path class="grid" d="M34 105.1H230"/><text class="tick" x="27" y="109.1" text-anchor="end">0.7</text><path class="grid" d="M34 68.7H230"/><text class="tick" x="27" y="72.7" text-anchor="end">0.8</text><path class="grid" d="M34 32.2H230"/><text class="tick" x="27" y="36.2" text-anchor="end">0.9</text><text class="tick" x="34.0" y="196" text-anchor="middle">0.5%</text><text class="tick" x="85.3" y="196" text-anchor="middle">2%</text><text class="tick" x="144.8" y="196" text-anchor="middle">10%</text><text class="tick" x="230.0" y="196" text-anchor="middle">100%</text><text class="tick" x="132" y="214" text-anchor="middle">训练患者比例</text><g class="s-res"><polyline points="34.0,87.3 59.6,81.4 85.3,70.3 119.2,70.4 144.8,53.7 178.7,50.6 230.0,64.6"/><rect x="30.3" y="83.6" width="7.4" height="7.4"/><rect x="55.9" y="77.7" width="7.4" height="7.4"/><rect x="81.6" y="66.6" width="7.4" height="7.4"/><rect x="115.5" y="66.7" width="7.4" height="7.4"/><rect x="141.1" y="50.0" width="7.4" height="7.4"/><rect x="175.0" y="46.9" width="7.4" height="7.4"/><rect x="226.3" y="60.9" width="7.4" height="7.4"/></g><text class="val" x="238" y="68.6">0.811</text><g class="s-ours"><polyline points="34.0,45.0 59.6,43.4 85.3,38.6 119.2,33.8 144.8,31.1 178.7,31.9 230.0,30.6"/><circle cx="34.0" cy="45.0" r="4"/><circle cx="59.6" cy="43.4" r="4"/><circle cx="85.3" cy="38.6" r="4"/><circle cx="119.2" cy="33.8" r="4"/><circle cx="144.8" cy="31.1" r="4"/><circle cx="178.7" cy="31.9" r="4"/><circle cx="230.0" cy="30.6" r="4"/></g><text class="val" x="238" y="34.6">0.904</text><rect class="hit" x="17.0" y="8" width="29.8" height="172" data-x="34.0" data-t="0.5%&#10;Codable Signs 0.865　ResNet-18 0.749"/><rect class="hit" x="46.8" y="8" width="25.6" height="172" data-x="59.6" data-t="1%&#10;Codable Signs 0.869　ResNet-18 0.765"/><rect class="hit" x="72.5" y="8" width="29.8" height="172" data-x="85.3" data-t="2%&#10;Codable Signs 0.882　ResNet-18 0.796"/><rect class="hit" x="102.2" y="8" width="29.8" height="172" data-x="119.2" data-t="5%&#10;Codable Signs 0.896　ResNet-18 0.795"/><rect class="hit" x="132.0" y="8" width="29.8" height="172" data-x="144.8" data-t="10%&#10;Codable Signs 0.903　ResNet-18 0.841"/><rect class="hit" x="161.8" y="8" width="42.6" height="172" data-x="178.7" data-t="25%&#10;Codable Signs 0.901　ResNet-18 0.849"/><rect class="hit" x="204.4" y="8" width="42.6" height="172" data-x="230.0" data-t="100%&#10;Codable Signs 0.904　ResNet-18 0.811"/><path class="cross" d="M0 14V178"/></svg><output class="tip">&nbsp;</output></div><div class="panel"><h3>印第安纳（OpenI）</h3><svg viewBox="0 0 272 218" role="img" aria-label="印第安纳（OpenI）: 0.5% 0.638 vs 0.510; 1% 0.648 vs 0.571; 2% 0.639 vs 0.588; 5% 0.647 vs 0.635; 10% 0.644 vs 0.669; 25% 0.652 vs 0.749; 100% 0.649 vs 0.808"><path class="grid" d="M34 178.0H230"/><text class="tick" x="27" y="182.0" text-anchor="end">0.5</text><path class="grid" d="M34 141.6H230"/><text class="tick" x="27" y="145.6" text-anchor="end">0.6</text><path class="grid" d="M34 105.1H230"/><text class="tick" x="27" y="109.1" text-anchor="end">0.7</text><path class="grid" d="M34 68.7H230"/><text class="tick" x="27" y="72.7" text-anchor="end">0.8</text><path class="grid" d="M34 32.2H230"/><text class="tick" x="27" y="36.2" text-anchor="end">0.9</text><text class="tick" x="34.0" y="196" text-anchor="middle">0.5%</text><text class="tick" x="85.3" y="196" text-anchor="middle">2%</text><text class="tick" x="144.8" y="196" text-anchor="middle">10%</text><text class="tick" x="230.0" y="196" text-anchor="middle">100%</text><text class="tick" x="132" y="214" text-anchor="middle">训练患者比例</text><g class="s-res"><polyline points="34.0,174.3 59.6,152.2 85.3,146.0 119.2,128.9 144.8,116.6 178.7,87.2 230.0,65.7"/><rect x="30.3" y="170.6" width="7.4" height="7.4"/><rect x="55.9" y="148.5" width="7.4" height="7.4"/><rect x="81.6" y="142.3" width="7.4" height="7.4"/><rect x="115.5" y="125.2" width="7.4" height="7.4"/><rect x="141.1" y="112.9" width="7.4" height="7.4"/><rect x="175.0" y="83.5" width="7.4" height="7.4"/><rect x="226.3" y="62.0" width="7.4" height="7.4"/></g><text class="val" x="238" y="69.7">0.808</text><g class="s-ours"><polyline points="34.0,127.5 59.6,124.0 85.3,127.2 119.2,124.5 144.8,125.5 178.7,122.5 230.0,123.7"/><circle cx="34.0" cy="127.5" r="4"/><circle cx="59.6" cy="124.0" r="4"/><circle cx="85.3" cy="127.2" r="4"/><circle cx="119.2" cy="124.5" r="4"/><circle cx="144.8" cy="125.5" r="4"/><circle cx="178.7" cy="122.5" r="4"/><circle cx="230.0" cy="123.7" r="4"/></g><text class="val" x="238" y="127.7">0.649</text><rect class="hit" x="17.0" y="8" width="29.8" height="172" data-x="34.0" data-t="0.5%&#10;Codable Signs 0.638　ResNet-18 0.510"/><rect class="hit" x="46.8" y="8" width="25.6" height="172" data-x="59.6" data-t="1%&#10;Codable Signs 0.648　ResNet-18 0.571"/><rect class="hit" x="72.5" y="8" width="29.8" height="172" data-x="85.3" data-t="2%&#10;Codable Signs 0.639　ResNet-18 0.588"/><rect class="hit" x="102.2" y="8" width="29.8" height="172" data-x="119.2" data-t="5%&#10;Codable Signs 0.647　ResNet-18 0.635"/><rect class="hit" x="132.0" y="8" width="29.8" height="172" data-x="144.8" data-t="10%&#10;Codable Signs 0.644　ResNet-18 0.669"/><rect class="hit" x="161.8" y="8" width="42.6" height="172" data-x="178.7" data-t="25%&#10;Codable Signs 0.652　ResNet-18 0.749"/><rect class="hit" x="204.4" y="8" width="42.6" height="172" data-x="230.0" data-t="100%&#10;Codable Signs 0.649　ResNet-18 0.808"/><path class="cross" d="M0 14V178"/></svg><output class="tip">&nbsp;</output></div><div class="panel"><h3>RSNA 自己的测试集</h3><svg viewBox="0 0 272 218" role="img" aria-label="RSNA 自己的测试集: 0.5% 0.723 vs 0.671; 1% 0.725 vs 0.707; 2% 0.733 vs 0.736; 5% 0.740 vs 0.754; 10% 0.743 vs 0.761; 25% 0.745 vs 0.797; 100% 0.744 vs 0.832"><path class="grid" d="M34 178.0H230"/><text class="tick" x="27" y="182.0" text-anchor="end">0.5</text><path class="grid" d="M34 141.6H230"/><text class="tick" x="27" y="145.6" text-anchor="end">0.6</text><path class="grid" d="M34 105.1H230"/><text class="tick" x="27" y="109.1" text-anchor="end">0.7</text><path class="grid" d="M34 68.7H230"/><text class="tick" x="27" y="72.7" text-anchor="end">0.8</text><path class="grid" d="M34 32.2H230"/><text class="tick" x="27" y="36.2" text-anchor="end">0.9</text><text class="tick" x="34.0" y="196" text-anchor="middle">0.5%</text><text class="tick" x="85.3" y="196" text-anchor="middle">2%</text><text class="tick" x="144.8" y="196" text-anchor="middle">10%</text><text class="tick" x="230.0" y="196" text-anchor="middle">100%</text><text class="tick" x="132" y="214" text-anchor="middle">训练患者比例</text><g class="s-res"><polyline points="34.0,115.5 59.6,102.6 85.3,92.2 119.2,85.4 144.8,82.9 178.7,69.9 230.0,57.0"/><rect x="30.3" y="111.8" width="7.4" height="7.4"/><rect x="55.9" y="98.9" width="7.4" height="7.4"/><rect x="81.6" y="88.5" width="7.4" height="7.4"/><rect x="115.5" y="81.7" width="7.4" height="7.4"/><rect x="141.1" y="79.2" width="7.4" height="7.4"/><rect x="175.0" y="66.2" width="7.4" height="7.4"/><rect x="226.3" y="53.3" width="7.4" height="7.4"/></g><text class="val" x="238" y="61.0">0.832</text><g class="s-ours"><polyline points="34.0,96.6 59.6,96.0 85.3,92.9 119.2,90.5 144.8,89.3 178.7,88.6 230.0,89.1"/><circle cx="34.0" cy="96.6" r="4"/><circle cx="59.6" cy="96.0" r="4"/><circle cx="85.3" cy="92.9" r="4"/><circle cx="119.2" cy="90.5" r="4"/><circle cx="144.8" cy="89.3" r="4"/><circle cx="178.7" cy="88.6" r="4"/><circle cx="230.0" cy="89.1" r="4"/></g><text class="val" x="238" y="93.1">0.744</text><rect class="hit" x="17.0" y="8" width="29.8" height="172" data-x="34.0" data-t="0.5%&#10;Codable Signs 0.723　ResNet-18 0.671"/><rect class="hit" x="46.8" y="8" width="25.6" height="172" data-x="59.6" data-t="1%&#10;Codable Signs 0.725　ResNet-18 0.707"/><rect class="hit" x="72.5" y="8" width="29.8" height="172" data-x="85.3" data-t="2%&#10;Codable Signs 0.733　ResNet-18 0.736"/><rect class="hit" x="102.2" y="8" width="29.8" height="172" data-x="119.2" data-t="5%&#10;Codable Signs 0.740　ResNet-18 0.754"/><rect class="hit" x="132.0" y="8" width="29.8" height="172" data-x="144.8" data-t="10%&#10;Codable Signs 0.743　ResNet-18 0.761"/><rect class="hit" x="161.8" y="8" width="42.6" height="172" data-x="178.7" data-t="25%&#10;Codable Signs 0.745　ResNet-18 0.797"/><rect class="hit" x="204.4" y="8" width="42.6" height="172" data-x="230.0" data-t="100%&#10;Codable Signs 0.744　ResNet-18 0.832"/><path class="cross" d="M0 14V178"/></svg><output class="tip">&nbsp;</output></div></div><small>AUROC，越高越好。手指或鼠标移到曲线上可看数值。训练比例按对数刻度排列。</small></figure>
+<p>广州这批，七档训练量下都是 Codable Signs 更高。只用 46 位患者训练时，AUROC 是 0.865 对 0.749，用上全部 9,269 位是 0.904 对 0.811。训练片以成人为主，测的却是孩子，左右对比、心缘清晰度这些量法照样能用。</p>
+<p>印第安纳那批就没这么顺了。训练患者少的时候我们领先，数据加到 10%，ResNet-18 追了上来，全量时是 0.649 对 0.808，输了一大截。在 RSNA 自己的测试集上也差不多，46 位患者时 0.723 对 0.671，全量时 0.744 对 0.832。</p>
+<p>我的理解是，十个数能装下的信息就这么多。标注少的时候，写好的规则帮了大忙，十条等权相加，一张肺炎标签都不用，在 RSNA 上也有 0.709。标注多了，ResNet-18 还能学到我们没写进去的东西，我们的曲线却早早就平了。</p>
+<details><summary>完整数字和实验细节</summary>
+<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">训练比例</th><th scope="col">Kermany</th><th scope="col">OpenI</th><th scope="col">RSNA</th><th scope="col">宽度配对</th></tr></thead><tbody><tr><th scope="row">0.5%</th><td>0.865 ± 0.021<br>0.749 ± 0.053</td><td>0.638 ± 0.029<br>0.510 ± 0.012</td><td>0.723 ± 0.015<br>0.671 ± 0.028</td><td>0.724 ± 0.047<br>0.673 ± 0.047</td></tr><tr><th scope="row">1%</th><td>0.869 ± 0.029<br>0.765 ± 0.056</td><td>0.648 ± 0.029<br>0.571 ± 0.041</td><td>0.725 ± 0.020<br>0.707 ± 0.022</td><td>0.730 ± 0.045<br>0.694 ± 0.066</td></tr><tr><th scope="row">2%</th><td>0.882 ± 0.028<br>0.796 ± 0.070</td><td>0.639 ± 0.024<br>0.588 ± 0.029</td><td>0.733 ± 0.014<br>0.736 ± 0.009</td><td>0.759 ± 0.040<br>0.668 ± 0.089</td></tr><tr><th scope="row">5%</th><td>0.896 ± 0.013<br>0.795 ± 0.053</td><td>0.647 ± 0.011<br>0.635 ± 0.052</td><td>0.740 ± 0.006<br>0.754 ± 0.013</td><td>0.770 ± 0.029<br>0.705 ± 0.026</td></tr><tr><th scope="row">10%</th><td>0.903<br>0.841</td><td>0.644<br>0.669</td><td>0.743<br>0.761</td><td>0.788<br>0.750</td></tr><tr><th scope="row">25%</th><td>0.901<br>0.849</td><td>0.652<br>0.749</td><td>0.745<br>0.797</td><td>0.775<br>0.753</td></tr><tr><th scope="row">100%</th><td>0.904<br>0.811</td><td>0.649<br>0.808</td><td>0.744<br>0.832</td><td>0.786<br>0.783</td></tr></tbody></table></div><p>宽度配对一列是 Kermany 中宽度相近的 3,136 对片子排对的比例。每格上面一行是 Codable Signs，下面一行是 ResNet-18。</p>
+<p>表中为 AUROC。RSNA 一列先按拍摄体位分别计算，再取平均。0.5% 到 5% 各做了五次配对实验，表中是均值 ± 标准差，其余各做一次。两边都用同样的 2,899 张 RSNA 验证片选模型，这些片子不算在训练比例里。Codable Signs 描轮廓的网络另外用了 214 张 Wingspan 胸片。</p>
+<p>有两点要留意。那些测量函数是看着 RSNA 训练集和验证集的错例改出来的，所以“46 位患者”只算了定权重用的数据，没算写代码时参考的片子。Kermany 和 OpenI 没有参与拟合和选型，但我们在开发中看过它们的结果，还根据 Kermany 上的干扰测试改进过描轮廓的网络，算不上完全没见过的考题。</p>
+<p>如果在 RSNA 上把两种体位混在一起算，1% 数据时会变成 ResNet-18 略高，0.783 对 0.777。</p></details>
+
+<h2>它会不会在偷看别的东西</h2>
+<p>广州这批片子有个坑。肺炎患儿的图普遍更窄，什么都不看，只按图片宽度排序，AUROC 就有 0.950。所以光看总分不放心。</p>
+<p>我们又挑出宽度相差不到 5% 的片子，一张阳性配一张阴性，看模型能不能排对。七档训练量下还是 Codable Signs 更高，46 位患者时排对了 72.4%，ResNet-18 是 67.3%。不过全量时只剩 78.6% 对 78.3%，基本打平。前面 0.904 对 0.811 的差距，不能都算成看病的本事。</p>
+<p>代码还有一个好处，能管住它看哪里。算分的函数只读心肺轮廓里面的像素。我们把轮廓外面全部反色，轮廓保持不变，624 张片子的分数一张都没变。可要是让网络在反色后的图上重新描一遍轮廓，有 181 张的分数变动超过 0.05。漏洞出在描轮廓的那一步，接下来就该修它。</p>
+
+<h2>什么时候用得上</h2>
+<p>要是手里有几万张标注好的片子，新片子的来源也差不多，我会用 ResNet-18。要是只有几十个标注病例，或者每个分数都得讲得出道理，我会先试试 Codable Signs。</p>
+<p>下一个想查的还是左右对比。病人拍片时身子稍微转一点，两边的肺也会显得不一样，我怀疑有些误报就是这么来的。要改的就是那个函数，挑一批体位偏斜的片子出来，试一试就知道。</p>
+<p class="note-box">本文用的是公开数据集，属于回顾性实验。RSNA 标注的是疑似肺炎的肺部阴影，不等于确诊。这里的分数不能用于临床诊断。</p>
+</div>
+
+      <footer class="colophon">
+        <div class="author-card">
+          <img class="author-avatar" src="../../assets/img/prof_pic.jpg" alt="Xiaoxiao Li" width="48" height="48">
+          <div class="author-meta">
+            <a class="author-name" href="../../">Xiaoxiao (Shaun) Li</a>
+            <span class="author-role">Associate Professor, UBC · AI Researcher</span>
+          </div>
+        </div>
+
+        <div class="colophon-actions">
+          <button class="action-btn" id="copyLinkBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span id="copyLinkLabel">复制链接</span>
+          </button>
+          <a class="action-btn" href="en.html" lang="en" hreflang="en">English</a>
+          <a class="action-btn" href="../../">返回主页</a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script src="essay.js?v=5"></script>
+</body>
+</html>
