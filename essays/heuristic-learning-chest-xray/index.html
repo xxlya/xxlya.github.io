@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>把规则写进胸片里：一次关于 Heuristic Learning 与数据捷径的实验 — Xiaoxiao Li</title>
-  <meta name="description" content="把 Heuristic Learning 搬到胸片上，我们一路踩中了三个隐蔽的数据捷径。把坑填平之后，才看清显式规则在医学影像里到底值不值。">
+  <title>胸片角落多了个白块，肺炎评分为什么会变？ — Xiaoxiao Li</title>
+  <meta name="description" content="在 624 张胸片上，我们用同一个白块测了两次。沿用原来的心肺轮廓，评分一张都没变。让模型重画轮廓，结果就不同了。">
   <link rel="alternate" hreflang="zh-CN" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/">
   <link rel="alternate" hreflang="en" href="https://xxlya.github.io/essays/heuristic-learning-chest-xray/en.html">
   <meta name="author" content="Xiaoxiao (Shaun) Li">
 
   <meta property="og:type" content="article">
-  <meta property="og:title" content="把规则写进胸片里：一次关于 Heuristic Learning 与数据捷径的实验">
-  <meta property="og:description" content="把 Heuristic Learning 搬到胸片上，我们一路踩中了三个隐蔽的数据捷径。把坑填平之后，才看清显式规则在医学影像里到底值不值。">
+  <meta property="og:title" content="胸片角落多了个白块，肺炎评分为什么会变？">
+  <meta property="og:description" content="在 624 张胸片上，我们用同一个白块测了两次。沿用原来的心肺轮廓，评分一张都没变。让模型重画轮廓，结果就不同了。">
   <meta property="og:url" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/">
   <meta property="og:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="把规则写进胸片里：一次关于 Heuristic Learning 与数据捷径的实验">
-  <meta name="twitter:description" content="把 Heuristic Learning 搬到胸片上，我们一路踩中了三个隐蔽的数据捷径。">
+  <meta name="twitter:title" content="胸片角落多了个白块，肺炎评分为什么会变？">
+  <meta name="twitter:description" content="在 624 张胸片上，我们用同一个白块测了两次。沿用原来的心肺轮廓，评分一张都没变。让模型重画轮廓，结果就不同了。">
   <meta name="twitter:image" content="https://xxlya.github.io/essays/heuristic-learning-chest-xray/images/og-cover.jpg">
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="essay.css">
+  <link rel="stylesheet" href="essay.css?v=2">
 </head>
 <body>
 
@@ -38,7 +38,7 @@
         <span>Xiaoxiao Li</span>
       </a>
 
-      <div class="topbar-title" id="topbarTitle">把规则写进胸片里</div>
+      <div class="topbar-title" id="topbarTitle">白块为什么会影响肺炎评分？</div>
 
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色或浅色模式" title="切换深浅色模式">
         <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -61,372 +61,125 @@
   <main class="essay-shell">
     <article>
       <header class="essay-header">
-        <div class="kicker">
-          <span>研究札记</span>
-          <span class="kicker-dot" aria-hidden="true"></span>
-          <span>Research Note</span>
-        </div>
-        <h1 class="essay-title" id="essayTitle">把规则写进胸片里：一次关于 Heuristic Learning 与数据捷径的实验</h1>
-        <p class="essay-subtitle">Trying Heuristic Learning on Chest X-Rays — and Getting Caught by Three Shortcuts</p>
+        <div class="kicker">Heuristic Learning</div>
+        <h1 class="essay-title" id="essayTitle">胸片角落多了个白块，肺炎评分为什么会变？</h1>
         <div class="byline">
           <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
           <span class="byline-sep">·</span>
-          <span>约 7 分钟阅读</span>
+          <span>约 4 分钟阅读</span>
           <span class="byline-sep">·</span>
           <a class="byline-author" lang="en" hreflang="en" href="en.html">English</a>
         </div>
       </header>
 
-      <figure class="essay-figure reveal is-visible">
-        <div class="figure-frame photo-frame">
-          <img src="images/hero.webp" alt="插画：暖光灯箱上挂着一张勾勒出心影与双肺轮廓的胸片，桌前摊开笔记本与钢笔" width="1344" height="756">
-        </div>
-      </figure>
-
       <div class="prose">
-        <p class="lead">前两天看到翁家翌（Jiayi Weng）最近提出的 Heuristic Learning，挺有意思的——与其什么任务都直接扔给端到端的黑盒神经网络，不如让程序去搜几条简短、人眼能直接读懂的启发式规则。我就顺手起了一个念头：把这套想法搬到胸部 X 光片上试试，看看不用大网络直接判病，到底能走到哪一步？</p>
+        <p class="lead">我们在 624 张儿童胸片的左上角各加了一个白块，避开心脏和双肺。有 33 张片子的肺炎评分变了 0.05 以上。这个分数的范围是 0 到 1。</p>
 
-        <p>做医学影像的人，对“可解释性”三个字大概都有点又爱又恨。一边是医生总问“模型到底看了片子的哪儿”，另一边是我们心里清楚，大多数事后热力图看着热闹，真较起真来，谁也说不清高亮那一块到底是病灶，还是床旁机留下的一个字母标。</p>
+        <p>评分代码明明把心肺以外的像素都清零了。白块怎么还能影响结果？</p>
 
-        <p>所以这个实验一开始设想得很朴素：给程序几个放射科教科书里真正在看的基础量——肺野透亮度、左右肺对称差、局灶增白、心胸比、肋膈角——让它自己去组合，搜出一套像打分表一样的规则。听上去挺美的，对吧？</p>
+        <p><strong>清零之前，模型已经看过整张图了。</strong>它得先画出心肺轮廓，才知道该清掉哪些像素。白块能改变这一步画出来的边界，后面量到的肺内密度也就跟着变了。</p>
 
-        <p>结果实验刚跑完第一轮，我们就迎面撞上了第一个坑。</p>
+        <h2>先把心肺轮廓固定下来</h2>
 
-        <h2>第一个坑：五条“可解释规则”，照样学出了反医学的捷径</h2>
+        <p>读到翁家翌（Jiayi Weng）关于 Heuristic Learning 的工作后，我想试试能不能把读片时关心的问题写成代码。左右肺对应位置的亮度差有多大？心脏和肺交界的地方，边缘有多清楚？</p>
 
-        <p>程序在 RSNA 肺炎数据集上穷举了两万七千多种规则结构，很快交出了一份干净利落的五条规则：</p>
+        <p>我们把这套模型叫作 Anat-HL。<code>segment</code> 画出心肺轮廓，生成一张掩膜。<code>score</code> 在掩膜里做测量，把结果加权求和。要查白块影响了哪一步，只要把同一张改过的图算两遍，一遍沿用旧轮廓，一遍重画。</p>
 
-        <div class="rule-card">
-          <div>score = relative_brightness</div>
-          <div>if bilateral_asymmetry &gt;= 8: &nbsp;&nbsp;score += 8</div>
-          <div>if focal_opacity &gt;= 2: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;score += 8</div>
-          <div>if cardiothoracic_ratio &gt;= 0.60: score += 6</div>
-          <div class="rc-warn">if costophrenic_angle &lt;= 30: &nbsp;&nbsp;score += 6 &nbsp;&nbsp;<span class="rc-comment"># 等等，这不对劲</span></div>
-          <div>positive = score &gt;= 80</div>
-        </div>
+        <pre class="rule-card"><code>mask = segment(x)
+marked = add_square(x, mask)
 
-        <p>前面几条都挺像那么回事，唯独最后一行让人心里一咯噔：肋膈角小于等于 30 度，反而给肺炎加分。</p>
+original = score(x, mask)
+fixed = score(marked, mask)
+new_mask = segment(marked)
+rerun = score(marked, new_mask)</code></pre>
 
-        <p>读过一点胸片的人都知道，尖锐清晰的肋膈角是健康肺的标志；积液或下叶实变会把肋膈角填钝，角度应该是变大，怎么会越小越像肺炎？回头查数据才明白，RSNA 里住院的重症病人往往拍的是床旁前后位（AP）胸片，拍摄角度和呼吸深度不一样，导致肋膈角偏尖反而和“躺着拍片”绑在了一起。</p>
+        <p>我们用 32 × 32 像素的白块做测试，保留原轮廓内的每个像素。沿用原轮廓时，新版模型给出的 624 个分数和原来完全相同。让它重画轮廓，分数就有了变化。</p>
 
-        <div class="pull-thesis reveal">
-          <p>规则写得再短、再像人话，只要搜索目标只盯着分类指标，它照样会毫不犹豫地抄近路。</p>
-        </div>
+        <figure class="marker-chart"><figcaption>加白块前后的平均绝对分差</figcaption>
+          <div class="bar-row"><span>旧版 Anat-HL</span><div aria-hidden="true"><i style="width:92.19%"></i></div><b>0.0166</b></div>
+          <div class="bar-row"><span>新版 LiteSeg</span><div aria-hidden="true"><i style="width:9.34%"></i></div><b>0.0017</b></div>
+          <div class="bar-row"><span>ResNet-18</span><div aria-hidden="true"><i style="width:15.86%"></i></div><b>0.0029</b></div>
+          <div class="bar-row"><span>新版，固定轮廓</span><div aria-hidden="true"><i style="width:0.00%"></i></div><b>0.0000</b></div>
+          <small>624 张胸片，分数范围为 0 到 1。各模型没有做统一的概率校准。</small>
+        </figure>
 
-        <p>这其实挺警醒的。我们以前总以为“黑盒才爱学捷径，白盒天生安全”。其实不是。白盒唯一的好处，是它抄近路的时候你一眼就能抓现行——就像这行 <code>angle &lt;= 30</code>，要是藏在 ResNet 几千万个参数里，你可能发完论文都不知道它在干嘛。</p>
+        <p>新旧两版差在哪儿？旧版用整张图估计亮度范围，角落也参与计算。新版换了一个更小的分割网络 LiteSeg，只用画面中央估计亮度范围。训练时，我们还在心肺外随机加标记，要求模型在改图前后画出尽量一致的轮廓。改完这几处，分数变化超过 0.05 的片子从 33 张降到了 0 张。</p>
 
-        <h2>第二个坑：外院 0.90 的 AUROC，差点把我们自己骗过去</h2>
+        <p>那把整个背景反色呢？我们把心肺外的每个像素从 <code>x</code> 改成 <code>255 − x</code>。重新分割后，新版模型有 <strong>181 张</strong>片子的分数变化超过 0.05。固定轮廓时，依然是 0 张。</p>
 
-        <p>抓到这个毛病之后，我们给规则加上了医学单调方向约束，又把解剖定位和疾病判断彻底拆开：先用一个只学过心影和左右肺轮廓、完全没见过肺炎标签的分割模型勾出解剖边界，所有测量只在剔除心影的肺实质里面算。顺手看了一批训练集的漏检片子，还补进了放射科经典的 Felson 心缘剪影征——正常片子上心脏和黑肺之间有一条很利落的边界，一旦旁边长了实变，这条边就会糊掉。</p>
+        <h2>只看图片有多宽，AUROC 就有 0.95</h2>
 
-        <p>效果立刻往上窜了一截。更让人兴奋的是，把这套规则零样本拿到广州妇儿中心的儿科肺炎公开集（Kermany，624 张片子）上一测，AUROC 直接飙到 0.90 以上，把同训练集从零训的 ResNet-18 甩开了一截。</p>
+        <p>这 624 张片子来自 Kermany 儿科肺炎测试集。你可以用一行代码做个检查。把原图宽度取负数当作预测分数，直接跟标签比。</p>
 
-        <p>好消息来得太痛快的时候，通常得先怀疑自己。我们把 Kermany 的原始图片拉出来做了一次数据审计，结果算出一个让人哭笑不得的数字：</p>
+        <pre class="rule-card"><code>roc_auc_score(label, -width_px)</code></pre>
 
-        <p>在这 624 张片子里，正常组原图宽度的中位数是 1,762 像素，肺炎组是 1,111 像素。<strong>你根本不用看肺，光拿“原图宽度的负值”排序，AUROC 就能干到 0.9500。</strong></p>
+        <p>肺炎组的原图宽度中位数是 1,111 像素，正常组是 1,762 像素。从两组各抽一张，猜较窄的那张是肺炎，大约 95% 的时候都能猜对。</p>
 
-        <p>当然，我们的代码从头到尾都没读过原图宽度，所有图在进模型前都被统一缩成了 512×512。但缩放后的模糊程度、胸廓占画面的比例、不同机器的成像风格，早就和宽度混在一起了。把正负样本限定在“原图宽度相差不超过 5%”的配对上重算，所有模型瞬间掉回地面——大家都在 75% 到 79% 之间贴身肉搏。</p>
+        <p>我们在 RSNA 数据上训练了 Anat-HL 和 ResNet-18，再拿到这批儿科胸片上测试。两个模型看到的都是 512 × 512 的图，拿不到原图宽度。但缩放留下的模糊程度、胸廓在画面里占多大，仍可能跟原图尺寸有关。我更想知道，<strong>如果两张片子原本就差不多宽，模型还能排对吗？</strong></p>
 
-        <p>那一刻我们老老实实删掉了“跨院大胜”的草稿。发研究不是做广告，自己先拿放大镜挑刺，总比以后被同行拆穿体面得多。</p>
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">排序依据</th><th scope="col">全部图像<br>AUROC</th><th scope="col">宽度相近时<br>排对的比例</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">只用原图宽度</th><td>0.950</td><td>57.73%</td></tr>
+              <tr><th scope="row">Anat-HL</th><td>0.904</td><td>78.64%</td></tr>
+              <tr><th scope="row">ResNet-18</th><td>0.811</td><td>78.28%</td></tr>
+            </tbody>
+          </table></div>
 
-        <h2>第三个坑：锁死了下游规则，结果上游分割器漏了风</h2>
+        <p>去重后，把每张肺炎片和每张正常片两两配对，共有 89,397 对。只留下宽度相差不超过 5% 的 3,136 对，两个模型排对的比例就很接近了。这里同一张片子会反复出现，比较的病例也变了。我们还不能据此断定模型用了宽度这条线索。</p>
 
-        <p>既然规则不能直接读原图尺寸、文件名、设备或者胸廓外像素，那我们干脆拿代码把这件事测透：<strong>显式规则到底能不能真正挡住捷径？</strong></p>
+        <h2>规则具体解释了什么？</h2>
 
-        <p>我们做了两个很“缺德”的测试。第一个，固定住心肺掩膜，把掩膜以外的所有像素做 100% 灰度反转（黑变白、白变黑）。因为我们在算征象前把心肺以外全部清了零，滤波也严格在掩膜内做归一化卷积，624 张片子的输出分数<strong>逐张精确保持 0.000000 不变</strong>。这一点，黑盒 CNN 是没法从结构上保证的。</p>
+        <p>拿 RSNA 测试集的第一张片子举例。左右肺不对称这一项给分数加了 0.37，心缘这一项减了 0.80，肺门和肺尖的密度差又减了 0.72。把六项贡献和截距相加，就得到模型输出的 −2.68。这里用的是转成 0 到 1 之前的原始分数。</p>
 
-        <p>但第二个测试立刻给了我们一记回马枪：我们在每张图左上角（避开心肺）贴了一块 32×32 的纯白方块，模拟医院片子角落里常见的“L/R”或“PORTABLE”标记，然后<strong>让整条流程重新分割再打分</strong>。</p>
+        <p>如果我觉得心缘那一项扣得太多，可以直接回到这张片子，检查心脏轮廓画在哪儿、沿边界量到的梯度是多少。对我来说，这是把规则写出来最实用的地方。</p>
 
-        <p>结果非常尴尬。原来那个 3800 万参数的预训练双分割器，有 <strong>174 张片子</strong>的预测概率晃动超过 1%，<strong>33 张超过 5%</strong>，最大甚至跳了快 70%。反观旁边那个完全黑盒、从零训练的 ResNet-18，只有 10 张超过 1%，1 张超过 5%。</p>
-
-        <p>一个号称“只看肺里”的白盒系统，居然比黑盒 CNN 更怕角落里的一个小贴纸。</p>
-
-        <p>顺着代码一查，原因简单到好笑：那个分割器的预处理做了全图 0.5%–99.5% 百分位对比度拉伸，再套了一层 CLAHE。左上角贴一块纯白，直接撬动了整张图的全局亮度标尺，把原本好端端的肺轮廓拉歪了。</p>
-
-        <p>于是我们干脆把那个 38M 的 ImageNet 预训练分割器彻底换掉——一来省得审稿人说“你禁了基线 ResNet 的预训练，自己的分割器却偷偷用了 ImageNet”，二来正好从根上把漏洞堵上。</p>
-
-        <p>我们在同样的 214 张外部解剖轮廓上，从零训了一个只有 <strong>346 万参数</strong>的轻量 U-Net（<code>LiteSeg-Scratch</code>），做了两处改动：预处理只拿画面中央 75% 胸廓区域的稳健分位数做归一化，再配上纯局部的对比度通道，这样角落怎么涂抹都撬不动全局标尺；训练时顺手往肺外随机贴白块、反转背景，并逼着模型输出和原图一致的掩膜。</p>
-
-        <p>改完再跑同一套角落标记测试，画风彻底变了。</p>
-      </div>
-
-      <!-- Figure 1: Corner-Marker Robustness -->
-      <figure class="essay-figure mid-figure reveal">
-        <div class="chart-card">
-          <div class="chart-head">
-            <span class="chart-title">角落 32×32 白块标记扰动测试（Kermany 624 张）</span>
-            <span class="chart-meta">平均预测概率绝对变化 Mean |Δp| · 越低越稳健</span>
-          </div>
-          <svg viewBox="0 0 720 205" role="img" aria-label="角落标记扰动对比：固定掩膜 0.00%，加固 LiteSeg 重分割 0.17%，Scratch ResNet-18 0.29%，旧 38M 双分割器 1.66%">
-            <!-- Grid lines -->
-            <g stroke="var(--rule)" stroke-dasharray="3 3" stroke-width="1">
-              <line x1="215" y1="16" x2="215" y2="168"/>
-              <line x1="335" y1="16" x2="335" y2="168"/>
-              <line x1="455" y1="16" x2="455" y2="168"/>
-              <line x1="575" y1="16" x2="575" y2="168"/>
-            </g>
-            <g font-size="11" fill="var(--ink-muted)" text-anchor="middle">
-              <text x="215" y="188">0.0%</text>
-              <text x="335" y="188">0.5%</text>
-              <text x="455" y="188">1.0%</text>
-              <text x="575" y="188">1.5%</text>
-            </g>
-            <!-- Row 1: Fixed mask -->
-            <text x="203" y="40" text-anchor="end" font-size="12.5" fill="var(--ink)">HL LiteSeg（固定掩膜）</text>
-            <rect x="215" y="25" width="3" height="22" rx="2" fill="var(--sage)"/>
-            <text x="226" y="40" font-size="12" font-weight="600" fill="var(--sage)">0.00%（624/624 严格不变）</text>
-
-            <!-- Row 2: Hardened LiteSeg resegmented -->
-            <text x="203" y="78" text-anchor="end" font-size="12.5" font-weight="600" fill="var(--ink)">HL LiteSeg（加固后重分割）</text>
-            <rect x="215" y="63" width="40.3" height="22" rx="4" fill="var(--sage)"/>
-            <text x="263" y="78" font-size="12" font-weight="600" fill="var(--sage)">0.17% · 0 例 &gt;5%（降 10×）</text>
-
-            <!-- Row 3: Scratch ResNet-18 -->
-            <text x="203" y="116" text-anchor="end" font-size="12.5" fill="var(--ink-soft)">Scratch ResNet-18（黑盒）</text>
-            <rect x="215" y="101" width="68.5" height="22" rx="4" fill="var(--slate)" opacity="0.85"/>
-            <text x="291" y="116" font-size="12" fill="var(--ink-soft)">0.29% · 1 例 &gt;5%（最大 8.7%）</text>
-
-            <!-- Row 4: Old Dual Pretrained -->
-            <text x="203" y="154" text-anchor="end" font-size="12.5" fill="var(--ink-muted)">旧 38M 预训练双分割（重分割）</text>
-            <rect x="215" y="139" width="398.2" height="22" rx="4" fill="var(--accent)" opacity="0.88"/>
-            <text x="621" y="154" font-size="12" font-weight="600" fill="var(--accent)">1.66% · 33 例 &gt;5%</text>
-          </svg>
-        </div>
-        <figcaption class="figure-caption">下游规则白名单只能保住“固定掩膜后”的那一段；把上游感知也做抗扰动加固，整条链路才真正稳过黑盒 CNN。</figcaption>
-      </figure>
-
-      <div class="prose">
-        <p>重分割后的平均波动直接降了十倍，从 1.66% 掉到 0.17%，超过 5% 的剧烈跳变归零（<code>0 / 624</code>），比黑盒 ResNet-18 还要稳。在 Kermany 的宽度匹配队列上，这个 3.5M 的零预训练小模型排序正确率也到了 <strong>78.6%</strong>，小幅反超了 Scratch ResNet（78.3%）和旧的 38M 双分割器（74.9%）；而且一旦撤掉医学单调方向约束，正确率反而掉回 77.4%。</p>
-
-        <h2>回到公平的牌桌：从 0.5% 到 100% 数据量，谁赢？</h2>
-
-        <p>以前很多可解释方法喜欢跟“在几万张片子上预训练好的 ResNet”硬碰硬，其实这账算得挺别扭。更实在的问题是：<strong>当两边的分类任务都不借用 ImageNet 预训练，从极少标注一路扫到全量标注，拐点到底在哪里？</strong></p>
-
-        <p>我们在 RSNA 上切了七档严格嵌套、按患者分组的训练集——从 0.5%（约 112 张片子，只有二十多例阳性）一直到 100%（22,399 张），低数据四档各跑 5 个随机种子，所有模型只看 RSNA 验证集的体位分层 AUROC 选优，绝不拿测试集或外院挑模型。</p>
-      </div>
-
-      <!-- Figure 2: Sample Efficiency Sweep -->
-      <figure class="essay-figure mid-figure reveal">
-        <div class="chart-card">
-          <div class="chart-head">
-            <span class="chart-title">零 ImageNet 公平数据效率对比（RSNA 冻结测试集，n = 4,386）</span>
-            <span class="chart-meta">纵轴：体位分层 AUROC（0.5·AP + 0.5·PA）· 阴影为 5 种子 ±1 SD</span>
-          </div>
-          <svg viewBox="0 0 720 275" role="img" aria-label="从 0.5% 到 100% 训练数据量下，Anat-HL 在 0.5% 和 1% 五轮全胜 Scratch ResNet-18，2% 打平，5% 后 ResNet 领先并在 100% 达到 0.832 vs 0.744">
-            <!-- Low-data shaded regime (0.5% to 2%) -->
-            <rect x="64" y="24" width="144" height="196" rx="4" fill="var(--sage)" opacity="0.09"/>
-            <text x="136" y="40" text-anchor="middle" font-size="11" font-weight="500" fill="var(--sage)">0.5%–1% 档 5/5 种子全胜</text>
-
-            <!-- Horizontal grid -->
-            <g stroke="var(--rule)" stroke-dasharray="3 3" stroke-width="1">
-              <line x1="64" y1="220" x2="650" y2="220"/>
-              <line x1="64" y1="171" x2="650" y2="171"/>
-              <line x1="64" y1="122" x2="650" y2="122"/>
-              <line x1="64" y1="73" x2="650" y2="73"/>
-              <line x1="64" y1="24" x2="650" y2="24"/>
-            </g>
-            <!-- Y axis labels (0.65 to 0.85, scale: y = 220 - (v - 0.65)/0.20 * 196) -->
-            <g font-size="11" fill="var(--ink-muted)" text-anchor="end">
-              <text x="54" y="224">0.65</text>
-              <text x="54" y="175">0.70</text>
-              <text x="54" y="126">0.75</text>
-              <text x="54" y="77">0.80</text>
-              <text x="54" y="28">0.85</text>
-            </g>
-
-            <!-- X ticks: log10(frac) from log10(0.005)=-2.301 to log10(1)=0, x = 64 + (log10(f)+2.301)/2.301 * 586 -->
-            <!-- 0.5%:64, 1%:140.7, 2%:217.4, 5%:318.7, 10%:395.4, 25%:496.7, 100%:650 -->
-            <g stroke="var(--rule)" stroke-width="1" opacity="0.5">
-              <line x1="64" y1="24" x2="64" y2="220"/>
-              <line x1="140.7" y1="24" x2="140.7" y2="220"/>
-              <line x1="217.4" y1="24" x2="217.4" y2="220"/>
-              <line x1="318.7" y1="24" x2="318.7" y2="220"/>
-              <line x1="395.4" y1="24" x2="395.4" y2="220"/>
-              <line x1="496.7" y1="24" x2="496.7" y2="220"/>
-              <line x1="650" y1="24" x2="650" y2="220"/>
-            </g>
-            <g font-size="11.5" fill="var(--ink)" text-anchor="middle" font-weight="500">
-              <text x="64" y="238">0.5%</text>
-              <text x="140.7" y="238">1%</text>
-              <text x="217.4" y="238">2%</text>
-              <text x="318.7" y="238">5%</text>
-              <text x="395.4" y="238">10%</text>
-              <text x="496.7" y="238">25%</text>
-              <text x="650" y="238">100%</text>
-            </g>
-            <g font-size="10" fill="var(--ink-muted)" text-anchor="middle">
-              <text x="64" y="253">~112 张</text>
-              <text x="140.7" y="253">~216 张</text>
-              <text x="217.4" y="253">~448 张</text>
-              <text x="318.7" y="253">~1.1k</text>
-              <text x="395.4" y="253">2.3k</text>
-              <text x="496.7" y="253">5.8k</text>
-              <text x="650" y="253">22.4k</text>
-            </g>
-
-            <!-- SD bands (0.5%..5%): y = 220 - (v - 0.65)*980 -->
-            <!-- LiteSeg: 0.7233±.0154, 0.7249±.0198, 0.7334±.0139, 0.7401±.0058 -->
-            <polygon points="64,133.1 140.7,127.2 217.4,124.6 318.7,126.0 318.7,137.4 217.4,151.9 140.7,166.0 64,163.3" fill="var(--sage)" opacity="0.18"/>
-            <!-- Scratch: 0.6714±.0281, 0.7069±.0220, 0.7355±.0086, 0.7541±.0126 -->
-            <polygon points="64,171.5 140.7,142.7 217.4,127.8 318.7,105.6 318.7,130.3 217.4,144.6 140.7,185.8 64,226.6" fill="var(--accent)" opacity="0.14"/>
-
-            <!-- Scratch ResNet-18 curve: 0.6714, 0.7069, 0.7355, 0.7541, 0.7610, 0.7966, 0.8320 -->
-            <polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"
-              points="64,199.0 140.7,164.2 217.4,136.2 318.7,118.0 395.4,111.2 496.7,76.3 650,41.6"/>
-            <!-- Anat-HL LiteSeg curve: 0.7233, 0.7249, 0.7334, 0.7401, 0.7433, 0.7454, 0.7439 -->
-            <polyline fill="none" stroke="var(--sage)" stroke-width="2.8" stroke-linejoin="round"
-              points="64,148.2 140.7,146.6 217.4,138.3 318.7,131.7 395.4,128.6 496.7,126.5 650,128.0"/>
-
-            <!-- Dots -->
-            <g fill="var(--accent)" stroke="var(--bg-card)" stroke-width="1.4">
-              <circle cx="64" cy="199.0" r="3.8"/><circle cx="140.7" cy="164.2" r="3.8"/><circle cx="217.4" cy="136.2" r="3.8"/>
-              <circle cx="318.7" cy="118.0" r="3.8"/><circle cx="395.4" cy="111.2" r="3.8"/><circle cx="496.7" cy="76.3" r="3.8"/><circle cx="650" cy="41.6" r="3.8"/>
-            </g>
-            <g fill="var(--sage)" stroke="var(--bg-card)" stroke-width="1.4">
-              <circle cx="64" cy="148.2" r="4.0"/><circle cx="140.7" cy="146.6" r="4.0"/><circle cx="217.4" cy="138.3" r="4.0"/>
-              <circle cx="318.7" cy="131.7" r="4.0"/><circle cx="395.4" cy="128.6" r="4.0"/><circle cx="496.7" cy="126.5" r="4.0"/><circle cx="650" cy="128.0" r="4.0"/>
-            </g>
-
-            <!-- End labels -->
-            <text x="659" y="45" font-size="12" font-weight="600" fill="var(--accent)">0.832</text>
-            <text x="659" y="132" font-size="12" font-weight="600" fill="var(--sage)">0.744</text>
-
-            <!-- Legend -->
-            <g font-size="11.5">
-              <line x1="238" y1="36" x2="260" y2="36" stroke="var(--sage)" stroke-width="2.8"/>
-              <text x="266" y="40" fill="var(--ink)">Anat-HL LiteSeg（3.5M，6 个有效征象）</text>
-              <line x1="238" y1="56" x2="260" y2="56" stroke="var(--accent)" stroke-width="2.5"/>
-              <text x="266" y="60" fill="var(--ink)">Scratch ResNet-18（11.4M，零预训练）</text>
-            </g>
-          </svg>
-        </div>
-        <figcaption class="figure-caption">拐点画得很清楚：手里只有一两百张标注片时，显式解剖规则很扛打；真攒出几千上万张带框标注，端到端 CNN 还是会拉开差距。</figcaption>
-      </figure>
-
-      <div class="prose">
-        <p>这条曲线我觉得特别诚实，也没有什么可藏着掖着的：</p>
-
-        <p>在 <strong>0.5%（约 112 张）和 1%（约 216 张）</strong>这两个极低标注区间里，6 个显式征象在 <strong>5 组随机种子里全胜</strong>从零训练的 ResNet-18——RSNA 分层 AUROC 分别高出 5.2 和 1.8 个百分点，零样本迁到美国印第安纳大学医院（OpenI）的肺炎队列上更是领先 12.8 和 7.7 个百分点。到了 2%（约 450 张），双方在 RSNA 上打平；再往后攒到几千、两万张带定位框的同院标注时，CNN 一路爬到 0.832，而 6 条显式征象在 0.744 左右就触顶了。</p>
-
-        <p>这也挺合情合理。肺炎和其它肺部病变（比如肺水肿、肺不张、间质纤维化）之间有很多微妙的局部纹理差别，6 个手写物理量确实装不下全部信息。但反过来看，全量选出来的最终规则干净得像一张教学卡片——只有六个非负征象在起作用：肺门相对肺尖的密度抬高、心缘剪影模糊、左右肺镜像不对称、双肺肺门密度、肺实质气腔均质化，以及肺门峰值密度。每一张片子为什么打高分、为什么打低分，六个数加起来严丝合缝，一分不差。</p>
-
-        <h2>真正让这套架构站住脚的地方：一张片子不只看一种病</h2>
-
-        <p>单看肺炎这一种病，还有一个现实的尴尬：虽然决策层只跑 0.02 毫秒，但加上上游的解剖分割和特征提取，单张片子跑完还是花了 10 毫秒，比单个 ResNet-18（4.1 毫秒）慢。如果只为查一种病，这个推理账算不平。</p>
-
-        <p>可医院里拍一张胸片，放射科医生从来不会只问“有没有肺炎”。他一眼扫过去，要同时看心影大不大、有没有胸腔积液、肺不张、肺水肿、实变、肺炎。如果每加一种病就要独立部署一个千万参数的 CNN，算力和维护成本是线性往上叠的；但如果<strong>心肺解剖只分割一次，后面挂六个极轻量的显式规则头</strong>呢？</p>
-
-        <p>我们在印第安纳大学医院的 3,603 位患者上按严格不跨患者的方式划出测试集（900 人），真刀真枪跑了一回六病种实验。六个病种加在一起，整个决策层一共只用了 <strong>25 个非零权重</strong>。</p>
-      </div>
-
-      <!-- Figure 3: Multi-disease K=6 -->
-      <figure class="essay-figure mid-figure reveal">
-        <div class="chart-card">
-          <div class="chart-head">
-            <span class="chart-title">一次共享解剖分割，同时判断 6 种胸部疾病（Indiana OpenI 测试集，n = 900）</span>
-            <span class="chart-meta">三组方法均零 ImageNet 预训练 · 宏观均值 Anat-HL 0.791 &gt; 多标签 CNN 0.779 &gt; 单病种 CNN 0.742</span>
-          </div>
-          <svg viewBox="0 0 720 260" role="img" aria-label="OpenI 六病种 AUROC 对比：Anat-HL 宏观均值 0.791，在肺水肿 0.899、心影增大 0.896、胸腔积液 0.857、肺炎 0.698 上领先">
-            <!-- Legend -->
-            <g font-size="11.5" fill="var(--ink)">
-              <rect x="52" y="8" width="11" height="11" rx="2" fill="var(--sage)"/><text x="68" y="18">Anat-HL 共享掩膜（3.5M，25 非零权重）</text>
-              <rect x="305" y="8" width="11" height="11" rx="2" fill="var(--ochre)"/><text x="321" y="18">多标签 Scratch CNN（11.2M）</text>
-              <rect x="498" y="8" width="11" height="11" rx="2" fill="var(--slate)" opacity="0.82"/><text x="514" y="18">单病种 CNN × 6（67.0M）</text>
-            </g>
-
-            <!-- Grid: y from 0.50 (220) to 0.95 (40), scale = 400 px per 1.0 -> y = 220 - (v - 0.50)*400 -->
-            <g stroke="var(--rule)" stroke-dasharray="3 3" stroke-width="1">
-              <line x1="52" y1="220" x2="700" y2="220"/>
-              <line x1="52" y1="180" x2="700" y2="180"/>
-              <line x1="52" y1="140" x2="700" y2="140"/>
-              <line x1="52" y1="100" x2="700" y2="100"/>
-              <line x1="52" y1="60" x2="700" y2="60"/>
-            </g>
-            <g font-size="11" fill="var(--ink-muted)" text-anchor="end">
-              <text x="44" y="224">0.50</text><text x="44" y="184">0.60</text><text x="44" y="144">0.70</text>
-              <text x="44" y="104">0.80</text><text x="44" y="64">0.90</text>
-            </g>
-
-            <!-- Highlight macro column -->
-            <rect x="608" y="38" width="90" height="182" rx="6" fill="var(--sage)" opacity="0.09"/>
-
-            <!-- 7 groups across x=56..698, step=92 -->
-            <!-- 1. 肺水肿: 0.899, 0.842, 0.722 -->
-            <rect x="70" y="60.4" width="18" height="159.6" rx="2.5" fill="var(--sage)"/>
-            <rect x="91" y="83.3" width="18" height="136.7" rx="2.5" fill="var(--ochre)"/>
-            <rect x="112" y="131.1" width="18" height="88.9" rx="2.5" fill="var(--slate)" opacity="0.82"/>
-            <text x="100" y="240" text-anchor="middle" font-size="12" fill="var(--ink)">肺水肿</text>
-
-            <!-- 2. 心影增大: 0.896, 0.869, 0.832 -->
-            <rect x="162" y="61.6" width="18" height="158.4" rx="2.5" fill="var(--sage)"/>
-            <rect x="183" y="72.4" width="18" height="147.6" rx="2.5" fill="var(--ochre)"/>
-            <rect x="204" y="87.2" width="18" height="132.8" rx="2.5" fill="var(--slate)" opacity="0.82"/>
-            <text x="192" y="240" text-anchor="middle" font-size="12" fill="var(--ink)">心影增大</text>
-
-            <!-- 3. 胸腔积液: 0.857, 0.795, 0.791 -->
-            <rect x="254" y="77.4" width="18" height="142.6" rx="2.5" fill="var(--sage)"/>
-            <rect x="275" y="102.2" width="18" height="117.8" rx="2.5" fill="var(--ochre)"/>
-            <rect x="296" y="103.7" width="18" height="116.3" rx="2.5" fill="var(--slate)" opacity="0.82"/>
-            <text x="284" y="240" text-anchor="middle" font-size="12" fill="var(--ink)">胸腔积液</text>
-
-            <!-- 4. 实变: 0.721, 0.834, 0.744 -->
-            <rect x="346" y="131.5" width="18" height="88.5" rx="2.5" fill="var(--sage)"/>
-            <rect x="367" y="86.5" width="18" height="133.5" rx="2.5" fill="var(--ochre)"/>
-            <rect x="388" y="122.6" width="18" height="97.4" rx="2.5" fill="var(--slate)" opacity="0.82"/>
-            <text x="376" y="240" text-anchor="middle" font-size="12" fill="var(--ink)">实变</text>
-
-            <!-- 5. 肺炎: 0.698, 0.571, 0.641 -->
-            <rect x="438" y="140.7" width="18" height="79.3" rx="2.5" fill="var(--sage)"/>
-            <rect x="459" y="191.4" width="18" height="28.6" rx="2.5" fill="var(--ochre)"/>
-            <rect x="480" y="163.6" width="18" height="56.4" rx="2.5" fill="var(--slate)" opacity="0.82"/>
-            <text x="468" y="240" text-anchor="middle" font-size="12" fill="var(--ink)">肺炎</text>
-
-            <!-- 6. 肺不张: 0.674, 0.762, 0.724 -->
-            <rect x="530" y="150.6" width="18" height="69.4" rx="2.5" fill="var(--sage)"/>
-            <rect x="551" y="115.2" width="18" height="104.8" rx="2.5" fill="var(--ochre)"/>
-            <rect x="572" y="130.6" width="18" height="89.4" rx="2.5" fill="var(--slate)" opacity="0.82"/>
-            <text x="560" y="240" text-anchor="middle" font-size="12" fill="var(--ink)">肺不张</text>
-
-            <!-- 7. 宏观均值: 0.791, 0.779, 0.742 -->
-            <rect x="622" y="103.7" width="18" height="116.3" rx="2.5" fill="var(--sage)"/>
-            <rect x="643" y="108.5" width="18" height="111.5" rx="2.5" fill="var(--ochre)"/>
-            <rect x="664" y="123.1" width="18" height="96.9" rx="2.5" fill="var(--slate)" opacity="0.82"/>
-            <text x="631" y="96" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--sage)">.791</text>
-            <text x="652" y="101" text-anchor="middle" font-size="10" fill="var(--ochre)">.779</text>
-            <text x="673" y="116" text-anchor="middle" font-size="10" fill="var(--slate)">.742</text>
-            <text x="652" y="240" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">宏观均值</text>
-          </svg>
-        </div>
-        <figcaption class="figure-caption">遇到心影增大、胸腔积液、肺水肿这类解剖几何清晰或阳性样本稀少的病种，共享解剖规则的优势立刻就显出来了。</figcaption>
-      </figure>
-
-      <div class="prose">
-        <p>这个结果有点出乎我们意料：宏观均值 <strong>0.791</strong>，不仅比六个独立的 Scratch ResNet-18（0.742）高了近 5 个百分点，也压过了多标签联合训练的 ResNet-18（0.779）。尤其像心影增大（0.896）、肺水肿（0.899）、胸腔积液（0.857），每个病种只靠 4 个解剖或物理征象就把事办了。</p>
-
-        <p>再算一遍推理账，感觉就不一样了。共享一次分割之后，每多加一种病，推理时间只增加 <strong>0.008 毫秒</strong>（8 微秒）。查到第 4 种病开始，整条链路的速度就反超了独立部署的 CNN；到 6 种病时，总延迟 10.0 毫秒对 17.2 毫秒（快 1.7 倍），总参数 346 万对 6702 万（少了 19 倍）。</p>
-
-        <div class="section-ornament" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"></path>
-          </svg>
-        </div>
-
-        <p>折腾完这一大圈，我对 Heuristic Learning 在医学影像里的位置，反而比动工之前踏实多了。</p>
-
-        <p>它不是什么要“取代深度学习”的新神话。当你手里有几万张高质量同院标注、需要分辨细微纹理的时候，端到端神经网络依然是天花板。但我觉得，这种把“感知”和“推理”拆开的写法，至少在三件事上是实打实有用的：</p>
-
-        <p>第一，它把模型允许看什么、不允许看什么写在了明面上。哪怕还是会踩坑，你也能像修软件 bug 一样定位到究竟是规则出了偏，还是上游分割器漏了风，然后针对性地补上。</p>
-
-        <p>第二，在标注极少、或者像儿科和罕见病这种跨院数据上，解剖先验提供的那一点“常识”，比盲目堆参数管用得多。</p>
-
-        <p>第三，也是我自己最想继续往下做的一点：解剖结构是所有胸部疾病共享的底座。与其为每一种病重新训一个互不相通的黑盒，不如把底座做轻、做稳，再在上面长出一批医生能审、能改、增删成本几乎为零的显式规则。</p>
-
-        <div class="closing-stanza reveal">
-          <p>回头看这次实验，最有意思的其实不是最后跑出来的某一个 AUROC 数字，而是中间那三次“被数据打脸”的瞬间——反医学的肋膈角、0.95 的原图宽度、以及比黑盒还脆的角落贴纸。</p>
-          <p>如果可解释方法真的有什么不可替代的价值，大概就在于它愿意把自己的底牌摊在桌上，让你早点发现哪里不对劲。</p>
-        </div>
-
-        <p class="note-box">说明：本文所有实验均在公开科研数据集（RSNA Pneumonia、Indiana University OpenI、Kermany Pediatric CXR、Wingspan）上完成，属于方法学探索，不构成任何临床诊断建议，也不可直接用于医疗决策。</p>
+        <h2>什么时候值得用这套方法？</h2>
+
+        <p>标注很少时，值得试。用 RSNA 训练患者的 1% 做实验，按拍摄体位分别算 AUROC 再取平均，Anat-HL 是 0.725，从零训练的 ResNet-18 是 0.707。用到 2% 时，两者已经很接近。用完 22,399 张训练片，ResNet-18 以 0.832 对 0.744 领先。</p>
+
+        <details>
+          <summary>查看七档训练量的结果和选型方法</summary>
+          <p>我们按患者抽取嵌套子集。两边都没有使用 ImageNet 权重，LiteSeg 另外用过 214 张 Wingspan 心肺轮廓标注。每轮只用固定的 2,899 张 RSNA 验证片选模型。训练比例不含这批验证片。</p>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">训练比例</th><th scope="col">Anat-HL</th><th scope="col">ResNet-18</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">0.5%</th><td>0.7233 ± 0.0154</td><td>0.6714 ± 0.0281</td></tr>
+              <tr><th scope="row">1%</th><td>0.7249 ± 0.0198</td><td>0.7069 ± 0.0220</td></tr>
+              <tr><th scope="row">2%</th><td>0.7334 ± 0.0139</td><td>0.7355 ± 0.0086</td></tr>
+              <tr><th scope="row">5%</th><td>0.7401 ± 0.0058</td><td>0.7541 ± 0.0126</td></tr>
+              <tr><th scope="row">10%</th><td>0.7433</td><td>0.7610</td></tr>
+              <tr><th scope="row">25%</th><td>0.7454</td><td>0.7966</td></tr>
+              <tr><th scope="row">100%</th><td>0.7439</td><td>0.8320</td></tr>
+            </tbody>
+          </table></div>
+          <p>测试集共 4,386 张。表中是前后位和后前位 AUROC 的等权平均。前四档为五次配对实验的均值 ± 标准差，后三档各一次。若把两种体位混在一起算，1% 档为 0.777 对 0.783，领先顺序会换过来。</p>
+        </details>
+
+        <p>如果关心推理速度，得看手头已经算好了什么。单张胸片只算肺炎分数，规则本身只花 0.02 毫秒。算上画轮廓和提取征象，就要 9.98 毫秒，ResNet-18 用了 4.12 毫秒。</p>
+
+        <p>我们还在 OpenI 上试了同时评估六项胸片征象。共用一套心肺轮廓，六个评分器合计只花 0.054 毫秒。连同前面的步骤，估算每张约 10 毫秒。分别跑六个网络约需 17 毫秒，但一个多标签 ResNet 只要 2.87 毫秒。</p>
+
+        <details>
+          <summary>查看 OpenI 六项结果和计时方法</summary>
+          <p>这次单独在 OpenI 上训练和验证，留出 900 张做测试。下表列出各项 AUROC。实变只有 7 张阳性，肺炎和肺水肿各有 10 张，个别病例就可能改变排名。</p>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th scope="col">征象</th><th scope="col">阳性数</th><th scope="col">Anat-HL</th><th scope="col">多标签 CNN</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">实变</th><td>7</td><td>0.7212</td><td>0.8338</td></tr>
+              <tr><th scope="row">肺不张</th><td>76</td><td>0.6736</td><td>0.7619</td></tr>
+              <tr><th scope="row">胸腔积液</th><td>33</td><td>0.8565</td><td>0.7946</td></tr>
+              <tr><th scope="row">肺水肿</th><td>10</td><td>0.899</td><td>0.8417</td></tr>
+              <tr><th scope="row">心影增大</th><td>74</td><td>0.896</td><td>0.8691</td></tr>
+              <tr><th scope="row">肺炎</th><td>10</td><td>0.6982</td><td>0.5714</td></tr>
+              <tr><th scope="row">宏平均</th><td>—</td><td>0.7908</td><td>0.7787</td></tr>
+            </tbody>
+          </table></div>
+          <p>单张计时使用 RTX PRO 6000，预热后测 200 次。六项任务的耗时按各阶段中位数相加，六个独立网络按单个网络耗时乘六估算。多标签网络一次输出六项。</p>
+        </details>
+
+        <p>如果你也在做先分割再分类的模型，我建议在测试里多留一份原始掩膜。下次一张图只改了角落，分数却跟着变了，就可以立刻做一次对照。用旧掩膜再算一遍，看看变化还在不在。</p>
+        <p class="note-box">本文记录的是公开数据集上的研究实验。文中的分数没有经过临床风险校准。</p>
       </div>
 
       <footer class="colophon">
