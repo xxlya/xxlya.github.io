@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="essay.css?v=3">
+  <link rel="stylesheet" href="essay.css?v=4">
 </head>
 <body>
 
@@ -83,6 +83,153 @@
         <p>Our end-to-end baseline, ResNet-18, learned its own features from X-rays and bounding boxes around opacities. We took a hybrid approach with Anat-HL. A small neural network, LiteSeg, traces the heart and each lung. We freeze it there. <strong>Code specifies what to measure and where. Pneumonia labels tell us how much weight to give each measurement.</strong></p>
         <p>The resulting classifier will look familiar to anyone who’s done feature engineering and logistic regression. What we borrowed from Heuristic Learning was the use of a coding agent to design and revise the measurement functions. At inference time we just run the code. There’s no language model in the loop.</p>
 
+        <figure class="pipeline-fig">
+          <div class="pipeline-head">
+            <figcaption>How Anat-HL runs — and where the code itself evolves (click any step to inspect)</figcaption>
+            <div class="pipeline-controls">
+              <button class="pipeline-btn" id="pipePlay" type="button">Pause</button>
+              <button class="pipeline-btn" id="pipeNext" type="button">Next →</button>
+            </div>
+          </div>
+          <div class="pipeline-legend">
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--slate)"></span>Frozen segmenter (0 pneumonia labels)</span>
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--sage)"></span>Deterministic Python code (0 params)</span>
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--accent)"></span>Label-fitted head (6–10 weights)</span>
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--ochre)"></span>Outer Heuristic Learning (edit code)</span>
+          </div>
+          <svg class="pipeline-svg" viewBox="0 0 704 344" role="img" aria-label="Animated Anat-HL four-step inference pipeline and outer Heuristic Learning code-revision loop">
+            <defs>
+              <marker id="parr-act" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--accent)"/>
+              </marker>
+              <marker id="parr-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--ink-muted)"/>
+              </marker>
+              <marker id="parr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--ochre)"/>
+              </marker>
+            </defs>
+
+            <text x="10" y="15" font-size="10.5" font-weight="600" fill="var(--ink-muted)">Inference pipeline (512×512 chest X-ray → score)</text>
+
+            <path id="pe01" class="flow-line" d="M 96 106 L 122 106" marker-end="url(#parr-dim)"/>
+            <path id="pe12" class="flow-line" d="M 244 106 L 270 106" marker-end="url(#parr-dim)"/>
+            <path id="pe23" class="flow-line" d="M 392 106 L 418 106" marker-end="url(#parr-dim)"/>
+            <path id="pe34" class="flow-line" d="M 556 106 L 580 106" marker-end="url(#parr-dim)"/>
+
+            <g class="pnode" data-step="0">
+              <rect class="pnode-rect" x="8" y="32" width="88" height="148" rx="9"/>
+              <rect class="pulse-ring" x="5" y="29" width="94" height="154" rx="11" stroke="var(--accent)"/>
+              <text x="52" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">Input CXR</text>
+              <text x="52" y="66" text-anchor="middle" font-size="9.5" fill="var(--ink-muted)">512×512 gray</text>
+              <rect x="20" y="76" width="64" height="68" rx="5" fill="#23201d" stroke="var(--rule-strong)"/>
+              <rect x="23" y="79" width="7" height="7" rx="1" fill="#ebe5db" opacity="0.88"/>
+              <ellipse cx="40" cy="110" rx="11" ry="22" fill="#46403a"/>
+              <ellipse cx="64" cy="110" rx="11" ry="22" fill="#46403a"/>
+              <ellipse cx="55" cy="118" rx="8" ry="12" fill="#7c7369"/>
+              <text x="52" y="160" text-anchor="middle" font-size="9" fill="var(--ink-muted)">No size/tags</text>
+              <text x="52" y="172" text-anchor="middle" font-size="9" fill="var(--ink-muted)">Pixels only</text>
+            </g>
+
+            <g class="pnode" data-step="1">
+              <rect class="pnode-rect" x="124" y="32" width="120" height="148" rx="9"/>
+              <rect class="pulse-ring" x="121" y="29" width="126" height="154" rx="11" stroke="var(--slate)"/>
+              <rect x="132" y="40" width="104" height="17" rx="4" fill="var(--slate)" opacity="0.16"/>
+              <text x="184" y="52" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--slate)">1. Frozen Segmenter</text>
+              <text x="184" y="69" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">LiteSeg (3.46M)</text>
+              <rect x="150" y="76" width="68" height="62" rx="5" fill="#23201d" stroke="var(--rule-strong)"/>
+              <ellipse cx="171" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.30" stroke="var(--sage)" stroke-width="1.6"/>
+              <ellipse cx="197" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.30" stroke="var(--sage)" stroke-width="1.6"/>
+              <ellipse cx="187" cy="115" rx="8.5" ry="12" fill="var(--accent)" fill-opacity="0.42" stroke="var(--accent)" stroke-width="1.6"/>
+              <text x="184" y="152" text-anchor="middle" font-size="8.8" fill="var(--ink-muted)">214 Wingspan masks</text>
+              <text x="184" y="164" text-anchor="middle" font-size="8.8" fill="var(--slate)" font-weight="600">0 disease labels · frozen</text>
+              <text x="184" y="175" text-anchor="middle" font-size="8.4" fill="var(--ink-muted)">Center norm blocks tags</text>
+            </g>
+
+            <g class="pnode" data-step="2">
+              <rect class="pnode-rect" x="272" y="32" width="120" height="148" rx="9"/>
+              <rect class="pulse-ring" x="269" y="29" width="126" height="154" rx="11" stroke="var(--sage)"/>
+              <rect x="280" y="40" width="104" height="17" rx="4" fill="var(--sage)" opacity="0.16"/>
+              <text x="332" y="52" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--sage)">2. Mask &amp; Calibrate</text>
+              <text x="332" y="69" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">Deterministic code</text>
+              <rect x="298" y="76" width="68" height="62" rx="5" fill="#131110" stroke="var(--rule-strong)"/>
+              <text x="306" y="86" font-size="7.5" fill="#a89f94">=0</text>
+              <ellipse cx="319" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.34" stroke="var(--sage)" stroke-width="1.4"/>
+              <ellipse cx="345" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.34" stroke="var(--sage)" stroke-width="1.4"/>
+              <ellipse cx="335" cy="115" rx="8.5" ry="12" fill="#131110" stroke="var(--accent)" stroke-dasharray="2 2" stroke-width="1.2"/>
+              <text x="332" y="152" text-anchor="middle" font-size="8.8" fill="var(--ink-muted)">Zero exterior (0 leak)</text>
+              <text x="332" y="164" text-anchor="middle" font-size="8.8" fill="var(--ink-muted)">Air=0 / Heart=1 scale</text>
+              <text x="332" y="175" text-anchor="middle" font-size="8.4" fill="var(--sage)" font-weight="600">Suppress horizontal ribs</text>
+            </g>
+
+            <g class="pnode" data-step="3">
+              <rect class="pnode-rect" x="420" y="32" width="136" height="148" rx="9"/>
+              <rect class="pulse-ring" x="417" y="29" width="142" height="154" rx="11" stroke="var(--sage)"/>
+              <rect x="428" y="40" width="120" height="17" rx="4" fill="var(--sage)" opacity="0.16"/>
+              <text x="488" y="52" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--sage)">3. Python Sign Code</text>
+              <g font-size="8.6" fill="var(--ink)">
+                <text x="428" y="73">Mid vs apex</text><rect x="492" y="65" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb0" x="492" y="65" width="38" height="7" rx="2" fill="var(--sage)"/>
+                <text x="428" y="89">Heart border</text><rect x="492" y="81" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb1" x="492" y="81" width="44" height="7" rx="2" fill="var(--sage)"/>
+                <text x="428" y="105">L–R asym.</text><rect x="492" y="97" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb2" x="492" y="97" width="35" height="7" rx="2" fill="var(--sage)"/>
+                <text x="428" y="121">Bilat. hilum</text><rect x="492" y="113" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb3" x="492" y="113" width="26" height="7" rx="2" fill="var(--sage)"/>
+                <text x="428" y="137">Uniformity</text><rect x="492" y="129" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb4" x="492" y="129" width="20" height="7" rx="2" fill="var(--sage)"/>
+                <text x="428" y="153">Peak hilum</text><rect x="492" y="145" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb5" x="492" y="145" width="14" height="7" rx="2" fill="var(--sage)"/>
+              </g>
+              <text x="488" y="172" text-anchor="middle" font-size="8.6" fill="var(--sage)" font-weight="600">0 learned params · readable</text>
+            </g>
+
+            <g class="pnode" data-step="4">
+              <rect class="pnode-rect" x="582" y="32" width="114" height="148" rx="9"/>
+              <rect class="pulse-ring" x="579" y="29" width="120" height="154" rx="11" stroke="var(--accent)"/>
+              <rect x="590" y="40" width="98" height="17" rx="4" fill="var(--accent-soft)"/>
+              <text x="639" y="52" text-anchor="middle" font-size="9.6" font-weight="600" fill="var(--accent)">4. Nonneg. Head</text>
+              <text x="639" y="72" text-anchor="middle" font-size="10" fill="var(--ink)" font-family="var(--font-mono)">b + Σ wᵢ·zᵢ</text>
+              <text x="639" y="87" text-anchor="middle" font-size="9.5" fill="var(--accent)" font-weight="600">enforced wᵢ ≥ 0</text>
+              <line x1="596" y1="96" x2="682" y2="96" stroke="var(--rule-strong)"/>
+              <text x="639" y="112" text-anchor="middle" font-size="9" fill="var(--ink-muted)">Test R00005:</text>
+              <text x="639" y="127" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Score = 0.064</text>
+              <rect x="590" y="138" width="98" height="34" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="3 2"/>
+              <text x="639" y="152" text-anchor="middle" font-size="8.4" font-weight="600" fill="var(--accent)">0.5%–100% sweep</text>
+              <text x="639" y="164" text-anchor="middle" font-size="8.4" fill="var(--accent)">fits only 6–10 wᵢ</text>
+            </g>
+
+            <line x1="12" y1="208" x2="692" y2="208" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+            <text x="10" y="226" font-size="10.5" font-weight="600" fill="var(--ochre)">Outer loop · where Heuristic Learning revises the code (offline development)</text>
+
+            <path id="pLoopDown" class="flow-loop" d="M 639 182 L 639 286 L 566 286" marker-end="url(#parr-loop)"/>
+            <path id="pLoopUp" class="flow-loop" d="M 206 286 L 160 286 L 160 242 L 488 242 L 488 184" marker-end="url(#parr-loop)"/>
+
+            <g class="pnode outer-node" data-step="5">
+              <rect class="pnode-rect" x="208" y="249" width="356" height="74" rx="9"/>
+              <rect class="pulse-ring" x="205" y="246" width="362" height="80" rx="11" stroke="var(--ochre)"/>
+              <text x="386" y="269" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ochre)">5. Inspect errors → Human / Coding Agent edits Python code</text>
+              <text x="386" y="288" text-anchor="middle" font-size="9.5" fill="var(--ink)">e.g., focal patch diluted → asymmetry = 0.5·mean + 0.5·p85</text>
+              <text x="386" y="306" text-anchor="middle" font-size="9.2" fill="var(--ink-muted)">missed silhouette sign → add heart-border step → keep if val improves</text>
+            </g>
+
+            <rect x="10" y="249" width="136" height="74" rx="8" fill="var(--bg-elevated)" stroke="var(--rule)"/>
+            <text x="78" y="268" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">vs. ResNet-18</text>
+            <text x="78" y="285" text-anchor="middle" font-size="9.1" fill="var(--ink-muted)">No explicit steps 2–3</text>
+            <text x="78" y="299" text-anchor="middle" font-size="9.1" fill="var(--ink-muted)">11.4M conv weights</text>
+            <text x="78" y="313" text-anchor="middle" font-size="9.1" fill="var(--ink-muted)">all trained end-to-end</text>
+          </svg>
+          <div class="pipeline-detail">
+            <div class="pipeline-detail-top">
+              <span class="pipeline-detail-title" id="pipeTitle">Step 1 · Frozen LiteSeg segmenter</span>
+              <span class="pipeline-badge b-slate" id="pipeBadge">Trained once · 0 pneumonia labels</span>
+            </div>
+            <div id="pipeBody">Trained from scratch on 214 Wingspan anatomical outlines, then frozen permanently.</div>
+          </div>
+          <script type="application/json" id="pipelineData">[
+            {"title":"Step 0 · Canonical 512×512 X-ray input","badge":"No metadata","badgeClass":"b-slate","edge":null,"body":"Takes only fixed-size grayscale pixels. A code whitelist rejects original image width, filenames, hospital site, view labels, or segmentation confidence."},
+            {"title":"Step 1 · Frozen LiteSeg segmenter (3.46M params)","badge":"Trained once · 0 pneumonia labels","badgeClass":"b-slate","edge":"pe01","body":"The only neural network in Anat-HL: trained from scratch (no ImageNet) on 214 external Wingspan contours, then frozen. Uses central 75% quantile normalization so corner markers do not shift contrast."},
+            {"title":"Step 2 · Zero exterior + physical calibration + rib smoothing","badge":"Deterministic Python · 0 params","badgeClass":"b-sage","edge":"pe12","body":"Every pixel outside heart and lungs is zeroed before filtering (guaranteeing exact <code>0.000000</code> invariance under fixed masks). Lung intensity is scaled between dark lung air (0) and heart median (1), then smoothed anisotropically to suppress horizontal ribs."},
+            {"title":"Step 3 · Explicit Python measurements (10 signs → 6 active)","badge":"Readable code · auditable","badgeClass":"b-sage","edge":"pe23","body":"Computes mid-vs-apex excess, Felson’s cardiac-border loss, mirror-registered <code>asymmetry</code>, and texture uniformity strictly inside the lung mask. Every sign is oriented so larger values mean more abnormal."},
+            {"title":"Step 4 · Nonnegative linear head (only part trained in sweep)","badge":"Fits just 6–10 weights","badgeClass":"","edge":"pe34","body":"Fits logistic regression with <code>wᵢ ≥ 0</code> (7–11 parameters including intercept) on the pneumonia slice. That’s why 100–200 scans already pin down the weights and adding 22,000 more barely moves the curve."},
+            {"title":"Step 5 · Outer Heuristic Learning: revising the code","badge":"Offline development loop","badgeClass":"b-ochre","edge":"loop","body":"Where the heuristic itself improves: inspect false negatives and false positives, edit the measurement code (like changing <code>asymmetry</code> to <code>0.5·mean + 0.5·p85</code> or adding heart-border loss), and keep changes that improve validation."}
+          ]</script>
+        </figure>
+
         <h2>Writing a function for asymmetry</h2>
         <p>Subtract the two halves of an X-ray and even a slight shift in the patient’s position can produce a big difference. We scale intensities using the darker parts of the lungs and the heart as references, crop each lung to its outline, flip one horizontally, and resize both to a 48 × 36 grid. The mask called <code>valid</code> keeps only cells that fall inside both lungs.</p>
         <pre class="rule-card"><code>def asymmetry(left, right, valid):
@@ -123,15 +270,16 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
         <p>The heart border mattered most. It was clearer than average by our measure, taking 0.797 off the logit. Set that measurement to its training mean and the score rises <strong>from 0.064 to 0.132</strong>. If I thought the model had scored this image too low, I’d start by checking where it drew the heart border and which pixels it sampled on either side.</p>
         <p>Every number in the table went into the prediction. That explains the arithmetic. It can’t tell us whether the outline was correct or what caused an opacity. To check the calculation yourself, <a href="score.py" download>download the Python example</a> and run <code>python3 score.py</code>. It starts with the six measurements and uses only the standard library.</p>
 
-        <h2>What happens as we add training images?</h2>
-        <p>We expanded the training set one group of patients at a time. Both methods saw the same patients at each step. We chose rule sets and network checkpoints using only the same 2,899 validation images. On a fixed test set of 4,386 images we calculated AUROC separately for AP and PA views, then averaged the two. That way we compare positive and negative images taken in the same projection.</p>
-        <figure class="curve"><figcaption>RSNA test AUROC averaged across AP and PA views</figcaption>
-          <svg viewBox="0 0 625 289" role="img" aria-label="Anat-HL leads at 0.5% and 1%. The curves meet near 2%, then ResNet-18 pulls ahead. Values follow in the table.">
+        <h2>Does Anat-HL actually need pneumonia labels?</h2>
+        <p>We expanded the RSNA training set from 0.5% to 100% of patients, giving both methods the same patients at each step, selecting on the same 2,899 validation images, and evaluating view-averaged AUROC on 4,386 test images. Before reading the curves, it helps to be clear about <strong>what each side is training</strong>: ResNet-18 trains 11.4 million convolutional weights from scratch on each slice; Anat-HL keeps both LiteSeg and the Python measurement code frozen, using pneumonia labels only to fit <strong>6–10 nonnegative weights</strong> (plus feature means and standard deviations).</p>
+        <figure class="curve"><figcaption>RSNA test AUROC averaged across AP and PA views (with zero-label baseline)</figcaption>
+          <svg viewBox="0 0 625 289" role="img" aria-label="Zero-shot equal weights on all 10 signs reach 0.709 (and 0.744 on the 6 active signs). Anat-HL leads at 0.5% and 1%, meets ResNet-18 near 2%, then ResNet-18 pulls ahead.">
           <path class="grid" d="M61 228.0H520"/><text x="48" y="234.0" text-anchor="end">0.65</text>
           <path class="grid" d="M61 175.5H520"/><text x="48" y="181.5" text-anchor="end">0.70</text>
           <path class="grid" d="M61 123.0H520"/><text x="48" y="129.0" text-anchor="end">0.75</text>
           <path class="grid" d="M61 70.5H520"/><text x="48" y="76.5" text-anchor="end">0.80</text>
           <path class="grid" d="M61 18.0H520"/><text x="48" y="24.0" text-anchor="end">0.85</text>
+          <path class="ref-line" d="M61 166.6H520"/><text class="ref-label" x="514" y="160" text-anchor="end">0-shot 10 signs (0.709)</text>
           <text x="61.0" y="255" text-anchor="middle">0.5%</text>
           <text x="120.92" y="255" text-anchor="middle">1%</text>
           <text x="180.83" y="255" text-anchor="middle">2%</text>
@@ -147,7 +295,7 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
           <circle cx="319.96" cy="130.04" r="4.6"/>
           <circle cx="399.17" cy="127.83" r="4.6"/>
           <circle cx="519.0" cy="129.4" r="4.6"/>
-          <text x="531" y="135.4">Anat-HL</text></g>
+          <text x="526" y="134.5">Anat-HL</text></g>
           <g class="series-1"><polyline points="61.0,205.53 120.92,168.25 180.83,138.22 260.04,118.69 319.96,111.45 399.17,74.07 519.0,36.9"/>
           <rect x="56.75" y="201.28" width="8.5" height="8.5"/>
           <rect x="116.67" y="164.0" width="8.5" height="8.5"/>
@@ -156,19 +304,22 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
           <rect x="315.71" y="107.2" width="8.5" height="8.5"/>
           <rect x="394.92" y="69.82" width="8.5" height="8.5"/>
           <rect x="514.75" y="32.65" width="8.5" height="8.5"/>
-          <text x="531" y="42.9">ResNet-18</text></g>
+          <text x="526" y="42.9">ResNet-18</text></g>
           <text x="290" y="285" text-anchor="middle">Share of training patients (log scale)</text></svg>
-          <small>Points through 5% are means of five paired runs. Each larger subset was run once.</small>
+          <small>Points through 5% are means of five paired runs; larger subsets ran once. The dashed reference averages all 10 standardized signs with zero pneumonia labels (0.709); averaging the 6 active signs equally with zero labels already reaches 0.744 — practically identical to fitting weights on all 22,399 labeled images (0.744).</small>
         </figure>
-        <p>At both 46 (0.5%) and 93 (1%) patients, Anat-HL led in all five paired runs. At 185 patients (2%) the two methods were close. Increasing the training share from 5% to 100% moved Anat-HL from 0.740 to just 0.744. <strong>If a useful pattern never makes it into the measurements, refitting the weights can’t recover it.</strong></p>
-        <p>The metric matters here. At 1% of training patients the view-averaged result was 0.725 versus 0.707. Pool both views and the order flips, with 0.777 for Anat-HL and 0.783 for ResNet-18.</p>
+        <p>Putting that zero-label baseline next to the curve explains why Anat-HL is nearly flat (0.723 → 0.744). <strong>Here, pneumonia labels mostly prune four redundant features and nudge six weights.</strong> A hundred or two images are enough for that; feeding 22,000 more scans barely changes anything while the measurement code itself stays fixed. If a useful cue never made it into the code, refitting the weights cannot recover it.</p>
+        <p>There’s an important methodological caveat to be upfront about, too. Even though the 0.5% linear head only trained on 46 patients, the Python measurement functions in Step 3 were refined during development by inspecting full RSNA training and validation errors, and model selection always used the fixed 2,899-image validation set. So this sweep measures <strong>calibrating a fixed, domain-coded feature set with a handful of labels versus training a ResNet-18 from scratch</strong> — not learning from 46 patients with zero prior knowledge. True unseen-site transfer is checked on external hospitals (OpenI and Kermany).</p>
+        <p>The metric also matters. At 1% of training patients the view-averaged result was 0.725 versus 0.707; pool both views and the order flips to 0.777 for Anat-HL versus 0.783 for ResNet-18.</p>
         <details>
-          <summary>All seven training sizes and how we selected models</summary>
+          <summary>Zero-shot, all seven training sizes, and how we selected models</summary>
           <p>ResNet-18 and LiteSeg both started from random weights. LiteSeg had an additional 214 images with heart and lung outlines from Wingspan. Both methods used the same 2,899 RSNA validation images for model selection. These are separate from the training budget.</p>
           <p>We used validation AUROC averaged over views to choose between six global measurements, ten global measurements, and ten plus three summaries of a local scorer trained on opacity boxes. With all training patients the last two tied at 0.7791. The ten-feature model came first in the preset order. We used the same validation metric to select one of three ResNet-18 checkpoints.</p>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th scope="col">Training share</th><th scope="col">Anat-HL</th><th scope="col">ResNet-18</th></tr></thead>
             <tbody>
+              <tr><th scope="row">0% (0-shot, all 10 equal)</th><td>0.7085</td><td>—</td></tr>
+              <tr><th scope="row">0% (0-shot, 6 active equal)</th><td>0.7437</td><td>—</td></tr>
               <tr><th scope="row">0.5%</th><td>0.7233 ± 0.0154</td><td>0.6714 ± 0.0281</td></tr>
               <tr><th scope="row">1%</th><td>0.7249 ± 0.0198</td><td>0.7069 ± 0.0220</td></tr>
               <tr><th scope="row">2%</th><td>0.7334 ± 0.0139</td><td>0.7355 ± 0.0086</td></tr>
@@ -178,7 +329,7 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
               <tr><th scope="row">100%</th><td>0.7439</td><td>0.8320</td></tr>
             </tbody>
           </table></div>
-          <p>The first four rows show mean ± SD across five paired runs. The last three are single runs.</p>
+          <p>The 0% rows standardize using unlabeled image statistics only and average measurements with equal weight (zero pneumonia labels). The 0.5%–5% rows show mean ± SD across five paired runs; the last three are single runs.</p>
         </details>
         <h2>Taking the measurements costs more than scoring them</h2>
         <p>From pixels to a single score, Anat-HL took <strong>9.98 ms</strong> per image and ResNet-18 took <strong>4.12 ms</strong>. With the outlines cached, Anat-HL still needed 6.47 ms. With the measurements cached, scoring took 0.021 ms. We could try a different set of weights and see which cases moved without processing the images again.</p>
@@ -236,6 +387,6 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
     </article>
   </main>
 
-  <script src="essay.js?v=3"></script>
+  <script src="essay.js?v=4"></script>
 </body>
 </html>

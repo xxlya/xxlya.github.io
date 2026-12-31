@@ -255,6 +255,127 @@ html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 .curve g { fill: currentColor; font-weight: 600; }
 .curve polyline { fill: none; stroke: currentColor; stroke-width: 3; }
 .curve .series-1 polyline { stroke-dasharray: 7 4; }
+.curve .ref-line { stroke: var(--ochre); stroke-width: 1.8; stroke-dasharray: 4 4; }
+.curve .ref-label { fill: var(--ochre); font-size: 13.5px; font-weight: 500; }
+
+/* Animated Pipeline Figure */
+.prose figure.pipeline-fig {
+  max-width: var(--wide-width);
+  width: min(calc(100vw - 36px), var(--wide-width));
+  margin: 1.9em calc(50% - min(calc(100vw - 36px), var(--wide-width)) / 2);
+  padding: 1.15rem 1.25rem 1.1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--rule-strong);
+  border-radius: 14px;
+  box-shadow: var(--figure-shadow);
+}
+.pipeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 0.7rem;
+}
+.pipeline-head figcaption { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.pipeline-controls { display: inline-flex; gap: 6px; align-items: center; }
+.pipeline-btn {
+  appearance: none;
+  border: 1px solid var(--rule-strong);
+  background: var(--bg-elevated);
+  color: var(--ink-soft);
+  font: 500 12px/1 var(--font-sans);
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.pipeline-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.pipeline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 0.65rem;
+  font: 12px/1.4 var(--font-sans);
+  color: var(--ink-muted);
+}
+.pipeline-pill { display: inline-flex; align-items: center; gap: 5px; }
+.pipeline-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.pipeline-svg { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
+.pipeline-svg .flow-line { fill: none; stroke: var(--rule-strong); stroke-width: 2; }
+.pipeline-svg .flow-active {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+  animation: pipeDash 1.05s linear infinite;
+}
+.pipeline-svg .flow-loop {
+  fill: none;
+  stroke: var(--ochre);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  animation: pipeDash 1.5s linear infinite;
+}
+.pipeline-fig.is-paused .flow-active,
+.pipeline-fig.is-paused .flow-loop,
+.pipeline-fig.is-paused .pulse-ring { animation-play-state: paused; }
+@keyframes pipeDash { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes pipePulse { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.82; } }
+.pipeline-svg .pnode { cursor: pointer; }
+.pipeline-svg .pnode-rect {
+  fill: var(--bg-elevated);
+  stroke: var(--rule-strong);
+  stroke-width: 1.3;
+  transition: stroke 0.22s ease, stroke-width 0.22s ease, fill 0.22s ease;
+}
+.pipeline-svg .pnode.is-active .pnode-rect {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  fill: var(--bg-card);
+}
+.pipeline-svg .pnode.outer-node.is-active .pnode-rect {
+  stroke: var(--ochre);
+  stroke-width: 2.2;
+  fill: var(--bg-card);
+}
+.pipeline-svg .pulse-ring { fill: none; stroke-width: 2; opacity: 0; }
+.pipeline-svg .pnode.is-active .pulse-ring { animation: pipePulse 1.5s ease-in-out infinite; }
+.pipeline-detail {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  font: 13.5px/1.6 var(--font-sans);
+  color: var(--ink-soft);
+}
+.pipeline-detail-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 4px;
+}
+.pipeline-detail-title { font-weight: 600; color: var(--ink); font-size: 13.5px; }
+.pipeline-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pipeline-badge.b-sage { background: var(--sage-soft); color: var(--sage); }
+.pipeline-badge.b-ochre { background: rgba(197, 138, 56, 0.16); color: var(--ochre); }
+.pipeline-badge.b-slate { background: rgba(82, 98, 115, 0.15); color: var(--slate); }
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-svg .flow-active, .pipeline-svg .flow-loop, .pipeline-svg .pulse-ring { animation: none; }
+}
+@media (max-width: 720px) {
+  .prose figure.pipeline-fig { padding: 0.9rem 0.75rem; width: 100%; margin: 1.5em 0; }
+}
 .calculator:not(.interactive) .control { display: none; }
 .calculator.interactive label { cursor: pointer; }
 .calculator input { width: 19px; height: 19px; cursor: pointer; accent-color: var(--accent); vertical-align: middle; }

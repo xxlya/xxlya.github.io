@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="essay.css?v=3">
+  <link rel="stylesheet" href="essay.css?v=4">
 </head>
 <body>
 
@@ -83,6 +83,153 @@
         <p>作为对照，我们训练了一个端到端的 ResNet-18。给它胸片和标出阴影位置的框，网络自己学该提取哪些特征。Anat-HL 只把勾画心脏和左右肺轮廓的工作交给一个小网络 LiteSeg。画好轮廓以后，<strong>量什么、在哪儿量、怎么量，都写在代码里。肺炎标签用来拟合每一项占多大权重。</strong>训练分类器时，分割网络保持不动。</p>
         <p>拆开来看，这套分类方法很传统，做特征工程，再拟合逻辑回归。这里借鉴 Heuristic Learning 的地方，是让编程智能体参与设计和修改这些测量函数。推理时，直接运行改好的程序，不需要再问语言模型。</p>
 
+        <figure class="pipeline-fig">
+          <div class="pipeline-head">
+            <figcaption>Anat-HL 推理流程与外层代码迭代（点击任意步骤可暂停查看）</figcaption>
+            <div class="pipeline-controls">
+              <button class="pipeline-btn" id="pipePlay" type="button">暂停动画</button>
+              <button class="pipeline-btn" id="pipeNext" type="button">下一步 →</button>
+            </div>
+          </div>
+          <div class="pipeline-legend">
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--slate)"></span>冻结小网络（0 肺炎标签）</span>
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--sage)"></span>确定性 Python 代码（0 梯度参数）</span>
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--accent)"></span>肺炎标签拟合（仅 6–10 权重）</span>
+            <span class="pipeline-pill"><span class="pipeline-dot" style="background:var(--ochre)"></span>外层 Heuristic Learning（改代码）</span>
+          </div>
+          <svg class="pipeline-svg" viewBox="0 0 704 344" role="img" aria-label="Anat-HL 四步推理流水线与外层 Heuristic Learning 代码迭代闭环">
+            <defs>
+              <marker id="parr-act" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--accent)"/>
+              </marker>
+              <marker id="parr-dim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--ink-muted)"/>
+              </marker>
+              <marker id="parr-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--ochre)"/>
+              </marker>
+            </defs>
+
+            <text x="10" y="15" font-size="10.5" font-weight="600" fill="var(--ink-muted)">推理主链路（单张 512×512 胸片 → 评分）</text>
+
+            <path id="pe01" class="flow-line" d="M 96 106 L 122 106" marker-end="url(#parr-dim)"/>
+            <path id="pe12" class="flow-line" d="M 244 106 L 270 106" marker-end="url(#parr-dim)"/>
+            <path id="pe23" class="flow-line" d="M 392 106 L 418 106" marker-end="url(#parr-dim)"/>
+            <path id="pe34" class="flow-line" d="M 556 106 L 580 106" marker-end="url(#parr-dim)"/>
+
+            <g class="pnode" data-step="0">
+              <rect class="pnode-rect" x="8" y="32" width="88" height="148" rx="9"/>
+              <rect class="pulse-ring" x="5" y="29" width="94" height="154" rx="11" stroke="var(--accent)"/>
+              <text x="52" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">输入胸片</text>
+              <text x="52" y="66" text-anchor="middle" font-size="9.5" fill="var(--ink-muted)">512×512 灰度</text>
+              <rect x="20" y="76" width="64" height="68" rx="5" fill="#23201d" stroke="var(--rule-strong)"/>
+              <rect x="23" y="79" width="7" height="7" rx="1" fill="#ebe5db" opacity="0.88"/>
+              <ellipse cx="40" cy="110" rx="11" ry="22" fill="#46403a"/>
+              <ellipse cx="64" cy="110" rx="11" ry="22" fill="#46403a"/>
+              <ellipse cx="55" cy="118" rx="8" ry="12" fill="#7c7369"/>
+              <text x="52" y="160" text-anchor="middle" font-size="9" fill="var(--ink-muted)">无元信息/尺寸</text>
+              <text x="52" y="172" text-anchor="middle" font-size="9" fill="var(--ink-muted)">仅标准化像素</text>
+            </g>
+
+            <g class="pnode" data-step="1">
+              <rect class="pnode-rect" x="124" y="32" width="120" height="148" rx="9"/>
+              <rect class="pulse-ring" x="121" y="29" width="126" height="154" rx="11" stroke="var(--slate)"/>
+              <rect x="132" y="40" width="104" height="17" rx="4" fill="var(--slate)" opacity="0.16"/>
+              <text x="184" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="var(--slate)">1. 冻结小网络分割</text>
+              <text x="184" y="69" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">LiteSeg (3.46M)</text>
+              <rect x="150" y="76" width="68" height="62" rx="5" fill="#23201d" stroke="var(--rule-strong)"/>
+              <ellipse cx="171" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.30" stroke="var(--sage)" stroke-width="1.6"/>
+              <ellipse cx="197" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.30" stroke="var(--sage)" stroke-width="1.6"/>
+              <ellipse cx="187" cy="115" rx="8.5" ry="12" fill="var(--accent)" fill-opacity="0.42" stroke="var(--accent)" stroke-width="1.6"/>
+              <text x="184" y="152" text-anchor="middle" font-size="9" fill="var(--ink-muted)">214张外部轮廓从零训</text>
+              <text x="184" y="164" text-anchor="middle" font-size="9" fill="var(--slate)" font-weight="600">0 肺炎标签 · 永久冻结</text>
+              <text x="184" y="175" text-anchor="middle" font-size="8.5" fill="var(--ink-muted)">中央归一化抗角落白块</text>
+            </g>
+
+            <g class="pnode" data-step="2">
+              <rect class="pnode-rect" x="272" y="32" width="120" height="148" rx="9"/>
+              <rect class="pulse-ring" x="269" y="29" width="126" height="154" rx="11" stroke="var(--sage)"/>
+              <rect x="280" y="40" width="104" height="17" rx="4" fill="var(--sage)" opacity="0.16"/>
+              <text x="332" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="var(--sage)">2. 肺外清零与标定</text>
+              <text x="332" y="69" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">纯确定性代码</text>
+              <rect x="298" y="76" width="68" height="62" rx="5" fill="#131110" stroke="var(--rule-strong)"/>
+              <text x="306" y="86" font-size="7.5" fill="#a89f94">=0</text>
+              <ellipse cx="319" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.34" stroke="var(--sage)" stroke-width="1.4"/>
+              <ellipse cx="345" cy="107" rx="12" ry="21" fill="var(--sage)" fill-opacity="0.34" stroke="var(--sage)" stroke-width="1.4"/>
+              <ellipse cx="335" cy="115" rx="8.5" ry="12" fill="#131110" stroke="var(--accent)" stroke-dasharray="2 2" stroke-width="1.2"/>
+              <text x="332" y="152" text-anchor="middle" font-size="9" fill="var(--ink-muted)">心肺外硬清零 (0泄漏)</text>
+              <text x="332" y="164" text-anchor="middle" font-size="9" fill="var(--ink-muted)">空气=0 / 心影=1 标定</text>
+              <text x="332" y="175" text-anchor="middle" font-size="8.5" fill="var(--sage)" font-weight="600">各向异性去肋骨条纹</text>
+            </g>
+
+            <g class="pnode" data-step="3">
+              <rect class="pnode-rect" x="420" y="32" width="136" height="148" rx="9"/>
+              <rect class="pulse-ring" x="417" y="29" width="142" height="154" rx="11" stroke="var(--sage)"/>
+              <rect x="428" y="40" width="120" height="17" rx="4" fill="var(--sage)" opacity="0.16"/>
+              <text x="488" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="var(--sage)">3. Python 测量征象</text>
+              <g font-size="8.8" fill="var(--ink)">
+                <text x="430" y="73">肺门-上肺差</text><rect x="492" y="65" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb0" x="492" y="65" width="38" height="7" rx="2" fill="var(--sage)"/>
+                <text x="430" y="89">心缘剪影模糊</text><rect x="492" y="81" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb1" x="492" y="81" width="44" height="7" rx="2" fill="var(--sage)"/>
+                <text x="430" y="105">镜像左右不对称</text><rect x="492" y="97" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb2" x="492" y="97" width="35" height="7" rx="2" fill="var(--sage)"/>
+                <text x="430" y="121">双肺肺门密度</text><rect x="492" y="113" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb3" x="492" y="113" width="26" height="7" rx="2" fill="var(--sage)"/>
+                <text x="430" y="137">肺内纹理均质</text><rect x="492" y="129" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb4" x="492" y="129" width="20" height="7" rx="2" fill="var(--sage)"/>
+                <text x="430" y="153">肺门峰值密度</text><rect x="492" y="145" width="52" height="7" rx="2" fill="var(--rule)"/><rect id="pb5" x="492" y="145" width="14" height="7" rx="2" fill="var(--sage)"/>
+              </g>
+              <text x="488" y="172" text-anchor="middle" font-size="8.8" fill="var(--sage)" font-weight="600">0 梯度参数 · 全可审计</text>
+            </g>
+
+            <g class="pnode" data-step="4">
+              <rect class="pnode-rect" x="582" y="32" width="114" height="148" rx="9"/>
+              <rect class="pulse-ring" x="579" y="29" width="120" height="154" rx="11" stroke="var(--accent)"/>
+              <rect x="590" y="40" width="98" height="17" rx="4" fill="var(--accent-soft)"/>
+              <text x="639" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">4. 非负线性打分</text>
+              <text x="639" y="72" text-anchor="middle" font-size="10" fill="var(--ink)" font-family="var(--font-mono)">b + Σ wᵢ·zᵢ</text>
+              <text x="639" y="87" text-anchor="middle" font-size="9.5" fill="var(--accent)" font-weight="600">强制 wᵢ ≥ 0</text>
+              <line x1="596" y1="96" x2="682" y2="96" stroke="var(--rule-strong)"/>
+              <text x="639" y="112" text-anchor="middle" font-size="9" fill="var(--ink-muted)">例 R00005:</text>
+              <text x="639" y="127" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Score = 0.064</text>
+              <rect x="590" y="138" width="98" height="34" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="3 2"/>
+              <text x="639" y="152" text-anchor="middle" font-size="8.6" font-weight="600" fill="var(--accent)">0.5%–100% 扫频</text>
+              <text x="639" y="164" text-anchor="middle" font-size="8.6" fill="var(--accent)">只训练这 6–10 权重</text>
+            </g>
+
+            <line x1="12" y1="208" x2="692" y2="208" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+            <text x="10" y="226" font-size="10.5" font-weight="600" fill="var(--ochre)">外层循环 · Heuristic Learning 真正“学代码”的过程（离线研发期）</text>
+
+            <path id="pLoopDown" class="flow-loop" d="M 639 182 L 639 286 L 566 286" marker-end="url(#parr-loop)"/>
+            <path id="pLoopUp" class="flow-loop" d="M 206 286 L 160 286 L 160 242 L 488 242 L 488 184" marker-end="url(#parr-loop)"/>
+
+            <g class="pnode outer-node" data-step="5">
+              <rect class="pnode-rect" x="208" y="249" width="356" height="74" rx="9"/>
+              <rect class="pulse-ring" x="205" y="246" width="362" height="80" rx="11" stroke="var(--ochre)"/>
+              <text x="386" y="269" text-anchor="middle" font-size="11.2" font-weight="600" fill="var(--ochre)">5. 看错例 → 人 / Coding Agent 改写 Python 测量代码</text>
+              <text x="386" y="288" text-anchor="middle" font-size="9.6" fill="var(--ink)">例：局部阴影被摊薄 → asymmetry 改为 0.5·mean + 0.5·p85</text>
+              <text x="386" y="306" text-anchor="middle" font-size="9.3" fill="var(--ink-muted)">发现心缘模糊漏检 → 新增 Felson 边界梯度 → 验证集留优去劣</text>
+            </g>
+
+            <rect x="10" y="249" width="136" height="74" rx="8" fill="var(--bg-elevated)" stroke="var(--rule)"/>
+            <text x="78" y="268" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)">对比 ResNet-18</text>
+            <text x="78" y="285" text-anchor="middle" font-size="9.2" fill="var(--ink-muted)">无显式步骤 2–3</text>
+            <text x="78" y="299" text-anchor="middle" font-size="9.2" fill="var(--ink-muted)">11.4M 卷积权重</text>
+            <text x="78" y="313" text-anchor="middle" font-size="9.2" fill="var(--ink-muted)">全部靠肺炎标签端到端学</text>
+          </svg>
+          <div class="pipeline-detail">
+            <div class="pipeline-detail-top">
+              <span class="pipeline-detail-title" id="pipeTitle">步骤 1 · 冻结轻量分割网络 LiteSeg</span>
+              <span class="pipeline-badge b-slate" id="pipeBadge">一次性训练 · 0 肺炎标签</span>
+            </div>
+            <div id="pipeBody">在 214 张外部 Wingspan 轮廓上从零训练后永久冻结，只输出心脏、左肺、右肺三张掩膜。</div>
+          </div>
+          <script type="application/json" id="pipelineData">[
+            {"title":"步骤 0 · 输入规范化胸片","badge":"零元信息输入","badgeClass":"b-slate","edge":null,"body":"只接收统一缩放到 <code>512×512</code> 的灰度像素。代码白名单拒绝原图尺寸、文件名、医院来源、体位或分割置信度进入疾病评分。"},
+            {"title":"步骤 1 · 冻结轻量分割网络 LiteSeg（3.46M）","badge":"一次性训练 · 0 肺炎标签","badgeClass":"b-slate","edge":"pe01","body":"整条链路唯一用到神经网络的环节：在 214 张外部 Wingspan 轮廓上从零训练（无 ImageNet），随后永久冻结。用中央 75% 胸廓分位归一化防止角落白块干扰。"},
+            {"title":"步骤 2 · 心肺外硬清零 + 物理标定 + 去肋骨","badge":"纯 Python 代码 · 0 参数","badgeClass":"b-sage","edge":"pe12","body":"先把心肺掩膜外所有像素强制清零（保证固定掩膜下肺外修改影响严格为 <code>0.000000</code>）；再以肺内 10% 暗区=0、心影中位灰度=1 校准亮度，并用各向异性滤波压弱横向肋骨。"},
+            {"title":"步骤 3 · Python 放射学征象函数（10 项 → 6 项激活）","badge":"确定性代码 · 全可审计","badgeClass":"b-sage","edge":"pe23","body":"在纯肺实质内计算肺门-上肺差、Felson 心缘模糊、镜像对齐 <code>asymmetry</code> 等显式征象。每个函数都预设好医学方向（数值越大 = 越像异常）。"},
+            {"title":"步骤 4 · 非负约束线性打分（扫频唯一训练的部分）","badge":"仅拟合 6–10 个权重","badgeClass":"","edge":"pe34","body":"用当前训练集肺炎标签拟合 <code>wᵢ ≥ 0</code> 的逻辑回归（加截距仅 7–11 个参数）。因此 100–200 张片子就足以定准权重，再多给 2 万张片子曲线也几乎不再上升。"},
+            {"title":"步骤 5 · 外层 Heuristic Learning：看错例改代码","badge":"离线研发期 · 进化代码","badgeClass":"b-ochre","edge":"loop","body":"真正体现 Heuristic Learning 的外层循环：查看训练集漏检/误报片子，由人或 Coding Agent 修改步骤 3 的测量代码（例如把不对称改为 <code>0.5·mean + 0.5·p85</code>、补写心缘梯度），再用验证集留优。"}
+          ]</script>
+        </figure>
+
         <h2>把“左右肺不对称”写成一个函数</h2>
         <p>直接把胸片对折，比较左右两半，病人稍微站偏一点，差值就会很大。我们先用肺内较暗的区域和心影校准亮度，再按轮廓分别裁出两边的肺。把一侧水平翻转，再把两侧都缩放到 48 行、36 列。只比较两边都落在肺里的格子，也就是下面的 <code>valid</code>。</p>
         <pre class="rule-card"><code>def asymmetry(left, right, valid):
@@ -123,15 +270,16 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
         <p>影响最大的是心缘。它比训练集平均水平更清楚，给 logit 减了 0.797。把这一项换成均值，评分就从 <strong>0.064 升到 0.132</strong>。如果怀疑模型低估了这张片子，我会先检查它把心缘画在了哪里，再看边界两侧取到了哪些像素。</p>
         <p>表里每个数都直接参与了预测。它能解释模型为什么给出这个分数。至于心缘究竟有没有画对、阴影是不是肺炎引起的，还得回到原片和临床资料。<a href="score.py" download>下载这个例子的 Python 代码</a>，用 <code>python3 score.py</code> 就能从六个测量值复算，无需安装额外的包。</p>
 
-        <h2>给分类器更多胸片，谁进步得快？</h2>
-        <p>我们按患者逐步扩大训练集，两个方法每轮用同一批患者。选规则和选网络检查点都只看固定的 2,899 张验证片。测试集固定为 4,386 张片子。为了比较同一拍摄体位下模型区分阴性和阳性的能力，我们分别计算前后位和后前位的 AUROC，再取平均。</p>
-        <figure class="curve"><figcaption>RSNA 测试集 · 按拍摄体位分层的 AUROC</figcaption>
-          <svg viewBox="0 0 625 289" role="img" aria-label="0.5% 和 1% 时 Anat-HL 领先，2% 时两者接近，之后 ResNet-18 领先。详细数据见下表。">
+        <h2>Anat-HL 到底需不需要用肺炎标签训练？</h2>
+        <p>把训练患者比例从 0.5% 一路扩到 100%，两个方法每轮用同一批患者、同一批 2,899 张验证片选型，再在固定的 4,386 张测试片上按体位分层算 AUROC。但在看曲线之前，得先说清楚两边在这场对比里<strong>各自在学什么</strong>：ResNet-18 是拿这批片子从零训练 1,142 万个卷积权重；Anat-HL 的分割网络和 Python 测量函数在扫频里都是锁死的，肺炎标签只用来拟合最后那 <strong>6–10 个非负线性权重</strong>（以及均值和标准差）。</p>
+        <figure class="curve"><figcaption>RSNA 测试集 · 按拍摄体位分层的 AUROC（含零肺炎标注对照）</figcaption>
+          <svg viewBox="0 0 625 289" role="img" aria-label="0-shot 零肺炎标注全 10 项等权为 0.709，精选 6 项等权为 0.744；0.5% 和 1% 时 Anat-HL 领先，2% 接近，之后 ResNet-18 领先。">
           <path class="grid" d="M61 228.0H520"/><text x="48" y="234.0" text-anchor="end">0.65</text>
           <path class="grid" d="M61 175.5H520"/><text x="48" y="181.5" text-anchor="end">0.70</text>
           <path class="grid" d="M61 123.0H520"/><text x="48" y="129.0" text-anchor="end">0.75</text>
           <path class="grid" d="M61 70.5H520"/><text x="48" y="76.5" text-anchor="end">0.80</text>
           <path class="grid" d="M61 18.0H520"/><text x="48" y="24.0" text-anchor="end">0.85</text>
+          <path class="ref-line" d="M61 166.6H520"/><text class="ref-label" x="514" y="160" text-anchor="end">0-shot 全10项 (0.709)</text>
           <text x="61.0" y="255" text-anchor="middle">0.5%</text>
           <text x="120.92" y="255" text-anchor="middle">1%</text>
           <text x="180.83" y="255" text-anchor="middle">2%</text>
@@ -147,7 +295,7 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
           <circle cx="319.96" cy="130.04" r="4.6"/>
           <circle cx="399.17" cy="127.83" r="4.6"/>
           <circle cx="519.0" cy="129.4" r="4.6"/>
-          <text x="531" y="135.4">Anat-HL</text></g>
+          <text x="526" y="134.5">Anat-HL</text></g>
           <g class="series-1"><polyline points="61.0,205.53 120.92,168.25 180.83,138.22 260.04,118.69 319.96,111.45 399.17,74.07 519.0,36.9"/>
           <rect x="56.75" y="201.28" width="8.5" height="8.5"/>
           <rect x="116.67" y="164.0" width="8.5" height="8.5"/>
@@ -156,19 +304,22 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
           <rect x="315.71" y="107.2" width="8.5" height="8.5"/>
           <rect x="394.92" y="69.82" width="8.5" height="8.5"/>
           <rect x="514.75" y="32.65" width="8.5" height="8.5"/>
-          <text x="531" y="42.9">ResNet-18</text></g>
+          <text x="526" y="42.9">ResNet-18</text></g>
           <text x="290" y="285" text-anchor="middle">训练患者比例（对数刻度）</text></svg>
-          <small>0.5% 至 5% 各做五次配对实验，图中画均值。其余三档各一次。</small>
+          <small>0.5% 至 5% 为五次配对实验均值，其余三档各一次。虚线为完全不用肺炎标签、仅将全部 10 项征象等权相加的 0-shot 对照（0.709）；若只对 6 项核心激活征象等权相加，0-shot 即可达到 0.744，与用满 22,399 张标注片拟合权重的结果（0.744）几乎重合。</small>
         </figure>
-        <p>用 46 位（0.5%）和 93 位（1%）患者训练时，Anat-HL 在五次配对实验中都领先。到 185 位（2%）患者时，两者几乎打平。再从 5% 加到 100%，Anat-HL 只从 0.740 涨到 0.744。<strong>如果代码漏掉了一种有用的影像特征，给已有的几项测量重新分配权重，也补不回那条信息。</strong></p>
-        <p>小样本结果要看评估方式。以 1% 为例，按体位分开算是 0.725 对 0.707。把两种体位混在一起算，顺序就反了，Anat-HL 为 0.777，ResNet-18 为 0.783。</p>
+        <p>把零样本（0-shot）对照摆上去，整条曲线就好懂多了：<strong>Anat-HL 之所以在 0.5% 到 100% 之间几乎是一条平线（0.723 → 0.744），是因为肺炎标签在这里只起到“筛掉 4 个冗余项、微调 6 个权重”的作用。</strong>只要一百多张片子，这几个权重就已经定型；哪怕后面再喂两万张片子，只要代码本身不再改，它也吸收不了多出来的监督信号。反过来，如果把有用的征象漏在了代码之外，怎么重调权重也补不回来。</p>
+        <p>这里也要如实交代一个实验边界：虽然 0.5% 档的线性权重只见过 46 位患者，但步骤 3 那几条 Python 测量函数，是在前期研发时看过完整 RSNA 训练集与验证集的错例逐步改出来的，而且选型用到了固定的 2,899 张验证片。因此这张图严格来说衡量的是<strong>“一套已经写好的领域代码 + 极少标注标定权重”对比“从零端到端训一个 ResNet-18”</strong>，而不是“零先验下从 46 位患者白手起家”。真正未参与过代码设计的零样本检验，看的是后面的外部医院（OpenI 与 Kermany）。</p>
+        <p>另外，小样本结论也和评估口径有关。以 1% 为例，按体位分开算是 0.725 对 0.707；把两种体位混在一起算，顺序会反过来（Anat-HL 0.777，ResNet-18 0.783）。</p>
         <details>
-          <summary>查看七档训练量的结果和选型方法</summary>
+          <summary>查看 0-shot 与七档训练量的完整结果和选型方法</summary>
           <p>ResNet-18 和 LiteSeg 均从随机初始化开始训练，LiteSeg 另外用过 214 张 Wingspan 心肺轮廓标注。每轮只用固定的 2,899 张 RSNA 验证片选模型。训练比例不含这批验证片。</p>
           <p>我们用验证集的分层 AUROC 在三套规则中选一套。第一套有 6 项全局测量，第二套扩展到 10 项，第三套再加 3 项局部评分统计，局部评分用阴影框训练。全量时后两套在验证集上打平（0.7791），按预先定义的顺序选了 10 项版。ResNet-18 也用同一验证指标从三个训练检查点里选一个。</p>
           <div class="table-wrap"><table class="data-table">
             <thead><tr><th scope="col">训练比例</th><th scope="col">Anat-HL</th><th scope="col">ResNet-18</th></tr></thead>
             <tbody>
+              <tr><th scope="row">0%（0-shot 全 10 项等权）</th><td>0.7085</td><td>—</td></tr>
+              <tr><th scope="row">0%（0-shot 6 项等权）</th><td>0.7437</td><td>—</td></tr>
               <tr><th scope="row">0.5%</th><td>0.7233 ± 0.0154</td><td>0.6714 ± 0.0281</td></tr>
               <tr><th scope="row">1%</th><td>0.7249 ± 0.0198</td><td>0.7069 ± 0.0220</td></tr>
               <tr><th scope="row">2%</th><td>0.7334 ± 0.0139</td><td>0.7355 ± 0.0086</td></tr>
@@ -178,7 +329,7 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
               <tr><th scope="row">100%</th><td>0.7439</td><td>0.8320</td></tr>
             </tbody>
           </table></div>
-          <p>前四档为五次配对实验的均值 ± 标准差，后三档各一次。</p>
+          <p>0-shot 行仅使用无标签图像的均值/标准差标准化后等权相加（0 张肺炎标签）；0.5%–5% 为五次配对实验的均值 ± 标准差，后三档各一次。</p>
         </details>
         <h2>最费时间的是把征象量出来</h2>
         <p>单张胸片从输入到出分，Anat-HL 用了 <strong>9.98 毫秒</strong>，ResNet-18 用了 <strong>4.12 毫秒</strong>。提前存好轮廓，Anat-HL 还要 6.47 毫秒。连测量值也存好，重新打分只要 0.021 毫秒。想换一组权重看哪些病例受影响，就不用再跑一遍图像处理。</p>
@@ -236,6 +387,6 @@ score = 1 / (1 + np.exp(-logit))</code></pre>
     </article>
   </main>
 
-  <script src="essay.js?v=3"></script>
+  <script src="essay.js?v=4"></script>
 </body>
 </html>
