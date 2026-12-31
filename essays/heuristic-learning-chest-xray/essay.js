@@ -102,6 +102,104 @@
     updateScore();
   }
 
+  // Interactive animated pipeline diagram (bilingual via <script type="application/json" id="pipelineData">)
+  var pipeFig = document.querySelector(".pipeline-fig");
+  var pipeDataEl = document.getElementById("pipelineData");
+  if (pipeFig && pipeDataEl) {
+    try {
+      var steps = JSON.parse(pipeDataEl.textContent);
+      var pNodes = pipeFig.querySelectorAll(".pnode");
+      var pEdges = ["pe01", "pe12", "pe23", "pe34"];
+      var loopDown = document.getElementById("pLoopDown");
+      var loopUp = document.getElementById("pLoopUp");
+      var playBtn = document.getElementById("pipePlay");
+      var nextBtn = document.getElementById("pipeNext");
+      var titleEl = document.getElementById("pipeTitle");
+      var badgeEl = document.getElementById("pipeBadge");
+      var bodyEl = document.getElementById("pipeBody");
+      var bars = [
+        [38, 44, 35, 26, 20, 14],
+        [46, 26, 48, 30, 18, 28],
+        [24, 40, 29, 36, 32, 16]
+      ];
+      var barPhase = 0;
+      var cur = 1;
+      var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var playing = !reduced;
+      var timer = null;
+      var lblPause = root.lang === "en" ? "Pause" : "暂停动画";
+      var lblPlay = root.lang === "en" ? "Play" : "继续播放";
+
+      var renderPipe = function (idx) {
+        cur = idx;
+        pNodes.forEach(function (n) {
+          n.classList.toggle("is-active", Number(n.dataset.step) === cur);
+        });
+        pEdges.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          var active = steps[cur].edge === id;
+          el.setAttribute("class", active ? "flow-active" : "flow-line");
+          el.setAttribute("marker-end", active ? "url(#parr-act)" : "url(#parr-dim)");
+        });
+        var isLoop = steps[cur].edge === "loop";
+        if (loopDown) loopDown.style.opacity = isLoop ? "1" : "0.42";
+        if (loopUp) loopUp.style.opacity = isLoop ? "1" : "0.42";
+        if (cur === 3) {
+          barPhase = (barPhase + 1) % bars.length;
+          bars[barPhase].forEach(function (w, i) {
+            var b = document.getElementById("pb" + i);
+            if (b) b.setAttribute("width", w);
+          });
+        }
+        var s = steps[cur];
+        if (titleEl) titleEl.textContent = s.title;
+        if (badgeEl) {
+          badgeEl.textContent = s.badge;
+          badgeEl.className = "pipeline-badge " + (s.badgeClass || "");
+        }
+        if (bodyEl) bodyEl.innerHTML = s.body;
+      };
+
+      var stopPipe = function () {
+        if (timer) { clearInterval(timer); timer = null; }
+      };
+      var startPipe = function () {
+        stopPipe();
+        if (playing) timer = setInterval(function () { renderPipe((cur + 1) % steps.length); }, 2800);
+      };
+
+      if (playBtn) {
+        playBtn.textContent = playing ? lblPause : lblPlay;
+        pipeFig.classList.toggle("is-paused", !playing);
+        playBtn.addEventListener("click", function () {
+          playing = !playing;
+          pipeFig.classList.toggle("is-paused", !playing);
+          playBtn.textContent = playing ? lblPause : lblPlay;
+          if (playing) startPipe(); else stopPipe();
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", function () {
+          renderPipe((cur + 1) % steps.length);
+          if (playing) startPipe();
+        });
+      }
+      pNodes.forEach(function (n) {
+        n.addEventListener("click", function () {
+          playing = false;
+          pipeFig.classList.add("is-paused");
+          if (playBtn) playBtn.textContent = lblPlay;
+          stopPipe();
+          renderPipe(Number(n.dataset.step));
+        });
+      });
+
+      renderPipe(1);
+      startPipe();
+    } catch (e) {}
+  }
+
   var copyBtn = document.getElementById("copyLinkBtn");
   var copyLabel = document.getElementById("copyLinkLabel");
   if (copyBtn && copyLabel) {
