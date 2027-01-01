@@ -1,7 +1,7 @@
 """Recompute the six active terms for one RSNA test image with Python 3.
 
 Run python3 score.py. These are the saved measurements and fitted coefficients
-of the full-data Codable Signs classifier. This example starts AFTER segmentation
+of the full-data Radiology as Code classifier. This example starts AFTER segmentation
 and measurement. Its output is an uncalibrated research score.
 """
 from math import exp, isclose
