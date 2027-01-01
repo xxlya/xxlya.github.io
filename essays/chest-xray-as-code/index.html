@@ -19,12 +19,12 @@
   <meta name="twitter:description" content="标注少、结果难解释、算力有限，是医学影像 AI 落地的三道坎。CodeCXR 让大模型参与编写影像特征，推理时只运行可审查的代码，每个分数都能追溯到像素。">
   <meta name="twitter:image" content="https://xxlya.github.io/essays/chest-xray-as-code/images/og-cover.jpg">
 
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg?v=1">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="essay.css?v=9">
+  <link rel="stylesheet" href="essay.css?v=10">
 </head>
 <body>
 
@@ -84,7 +84,7 @@
 <section class="dev"><h4>开发阶段 <small>离线进行，反复迭代</small></h4><div class="lane"><div class="node llm" data-kind="llm"><b>大模型改写代码</b><span>读取错例，提出或修改特征函数</span></div><i class="arrow" aria-hidden="true"></i><div class="node code" data-kind="code"><b>十个特征函数</b><span>可阅读、可测试的 Python 代码</span></div><i class="arrow" aria-hidden="true"></i><div class="node data" data-kind="data"><b>验证集比较</b><span>决定保留哪个版本</span></div></div><div class="loop"><span>错例反馈</span></div></section>
 <section class="inf"><h4>推理阶段 <small>每张胸片运行一次，不调用大模型</small></h4><div class="lane"><div class="io">胸片</div><i class="arrow" aria-hidden="true"></i><div class="node net" data-kind="net"><b>解剖分割</b><span>小型网络，训练后冻结</span></div><i class="arrow" aria-hidden="true"></i><div class="node code" data-kind="code"><b>区域置零与标定</b><span>只保留心肺，统一亮度</span></div><i class="arrow" aria-hidden="true"></i><div class="node code" data-kind="code"><b>计算十个特征</b><span>确定性程序</span></div><i class="arrow" aria-hidden="true"></i><div class="node data" data-kind="data"><b>非负线性分类器</b><span>由训练标签拟合权重</span></div><i class="arrow" aria-hidden="true"></i><div class="io">概率与逐项贡献</div></div></section>
 <p class="say" aria-live="polite">点击上方按钮，查看每一类模块负责什么。蓝色框是整个流程中唯一的神经网络。</p></figure>
-<p>推理流程是固定的。一个 52 万参数的小型网络先分割出心脏和左右肺，随后程序把这些区域以外的像素全部置零，统一亮度，再计算十个影像特征。最后由线性分类器加权求和，得到预测概率。分割网络没有用过肺炎标签，是整个流程里唯一的神经网络。</p>
+<p>推理流程是固定的。一个 52 万参数的小型网络先分割出心脏和左右肺，随后程序把这些区域以外的像素全部置零，统一亮度，再计算十个影像特征。这些特征均对应胸片阅片指南与放射学文献中的经典判读依据：肺实质实变与密度增高遵循 Fleischner 学会胸部影像术语标准<sup class="cite"><a href="#ref-1">[1]</a></sup>、ATS/IDSA 与 ACR 肺炎影像指南<sup class="cite"><a href="#ref-2">[2]</a></sup><sup class="cite"><a href="#ref-3">[3]</a></sup>及 WHO 胸片标准化判读规范<sup class="cite"><a href="#ref-4">[4]</a></sup>，心缘与膈面边缘模糊对应 Felson 轮廓征（silhouette sign）<sup class="cite"><a href="#ref-5">[5]</a></sup>，左右肺镜像对齐差异源自对侧减影（contralateral subtraction）方法<sup class="cite"><a href="#ref-6">[6]</a></sup>。最后由线性分类器加权求和，得到预测概率。分割网络没有用过肺炎标签，是整个流程里唯一的神经网络。</p>
 <details><summary>十个影像特征的定义</summary>
 <div class="signs"><h4>区域亮度</h4><dl><div class="on"><dt>肺门旁亮度，较高侧</dt><dd>肺中部靠近心脏的区域，取较白的一侧</dd></div><div class="on"><dt>肺门旁亮度，较低侧</dt><dd>同一区域取较暗的一侧，两侧都白时才会高</dd></div><div class=""><dt>肺底亮度</dt><dd>肺下部，取较白的一侧</dd></div><div class=""><dt>膈面边缘亮度</dt><dd>肺最下缘的一条窄带</dd></div></dl><h4>相对上肺的亮度差</h4><dl><div class="on"><dt>肺门旁减上肺，较大侧</dt><dd>左右分别计算，取较大值</dd></div><div class=""><dt>肺门旁减上肺，平均</dt><dd>左右两侧取平均</dd></div><div class=""><dt>肺底减上肺</dt><dd>左右分别计算，取较大值</dd></div></dl><h4>结构与纹理</h4><dl><div class="on"><dt>左右不对称</dt><dd>一侧翻转对齐后的逐点差异</dd></div><div class="on"><dt>心缘模糊</dt><dd>心脏边缘内外的亮度差越小，数值越高</dd></div><div class="on"><dt>纹理均匀度</dt><dd>肺内细碎的明暗变化越少，数值越高</dd></div></dl><small>肺门是血管和支气管进出肺的位置。亮度先做标定，肺内最透亮处约为 0，心脏为 1。所有特征都是数值越大越可疑。圆点标出使用全部训练数据后权重大于零的六个特征。</small></div>
 </details>
@@ -102,7 +102,7 @@
 <p>逐例检查也暴露了一个问题。在一些实变严重的片子上，分割网络会把阴影并入心影，后面的特征也就跟着出错。这类错误在叠加图上一眼就能看出来，只看一个概率则很难察觉。</p>
 
 <h2>捷径学习：CNN 是怎么被误导的</h2>
-<p>假设某家医院的重症患者多用床旁机拍片，片子角上恰好都有同一种标记。模型只要认出标记，就能猜对大部分病例，完全不必看肺。</p>
+<p>假设某家医院的重症患者多用床旁机拍片，片子角上恰好都有同一种标记。模型只要认出标记，就能猜对大部分病例，完全不必看肺——此前针对胸片深度学习的多项研究已证实，端到端 CNN 在跨院泛化时极易依赖这类设备与站点捷径<sup class="cite"><a href="#ref-7">[7]</a></sup><sup class="cite"><a href="#ref-8">[8]</a></sup>。</p>
 <p>我们用一个受控实验复现了这种情况。在 RSNA 训练集里，给 90% 的阳性片和 10% 的阴性片左上角加一个白色方块，然后训练一个常见的 ResNet-18 图像分类器。下面是它对一张正常胸片的预测。</p>
 <figure class="wide marker"><figcaption>同一张正常胸片，只改变左上角</figcaption><div class="trio"><div><img src="images/marker-before.webp" alt="原图" width="512" height="512" loading="lazy"><b>原图</b><span>CNN <em class="c0">0.04</em></span><span>CodeCXR <em>0.13</em></span></div><div><img src="images/marker-after.webp" alt="加入方块" width="512" height="512" loading="lazy"><b>加入方块</b><span>CNN <em class="c1">0.62</em></span><span>CodeCXR <em>0.13</em></span></div><div><img src="images/marker-after-cam.webp" alt="CNN 类激活图" width="512" height="512" loading="lazy"><b>CNN 类激活图</b></div></div><small>概率为模型输出的肺炎概率。右图越亮，对“肺炎”的贡献越大。</small></figure>
 <p>肺部没有任何变化，只加了一个方块，CNN 的肺炎概率就从 0.04 升到 0.62，激活图也集中在角落。CodeCXR 始终是 0.13，因为方块在心肺区域之外，还没进入特征计算就被置零了。</p>
@@ -154,6 +154,17 @@
 <p><strong>测速。</strong>Intel i9-11900，PyTorch 2.9，32 位浮点，取中位数。ResNet-18 按单次前向计时，单次前向的全量 AUROC 为 0.833，与原图加翻转图取平均的结果相同。</p>
 <p><strong>分割网络。</strong>学习自 214 张 Wingspan 标注和一个更大的分割网络在 RSNA 训练图像上的输出，没有使用肺炎标签。在 45 张留出的 Wingspan 胸片上，Dice 为 0.954。我们根据广州数据上的干扰测试改进过分割网络。</p>
 <p><strong>外部数据。</strong>本文不讨论跨医院泛化。早期版本在印第安纳 OpenI 数据上用全部训练数据时，AUROC 为 0.649，低于 ResNet-18 的 0.808。</p></details>
+<h2>参考文献与临床指南</h2>
+<ol class="refs">
+  <li id="ref-1">Bankier AA, MacMahon H, Colby T, et al. Fleischner Society: Glossary of Terms for Thoracic Imaging. <em>Radiology</em>. 2024;310(2):e232558 (updating Hansell DM et al., <em>Radiology</em> 2008;246(3):697–722). <a href="https://doi.org/10.1148/radiol.232558">doi:10.1148/radiol.232558</a> — 定义实变（consolidation）为肺实质均匀密度增高并掩盖血管和气道边缘，对应本文的区域密度与纹理均匀度特征。</li>
+  <li id="ref-2">Metlay JP, Waterer GW, Long AC, et al. Diagnosis and Treatment of Adults with Community-Acquired Pneumonia: An Official Clinical Practice Guideline of the ATS and IDSA. <em>Am J Respir Crit Care Med</em>. 2019;200(7):e45–e67. <a href="https://doi.org/10.1164/rccm.201908-1581ST">doi:10.1164/rccm.201908-1581ST</a> — 明确胸片上的肺实质浸润影为社区获得性肺炎临床诊断的核心依据。</li>
+  <li id="ref-3">ACR Appropriateness Criteria® Acute Respiratory Illness in Immunocompetent Patients: 2024 Update. <em>Journal of the American College of Radiology</em>. 2025. <a href="https://doi.org/10.1016/j.jacr.2025.02.014">doi:10.1016/j.jacr.2025.02.014</a></li>
+  <li id="ref-4">Cherian T, Mulholland EK, Carlin JB, et al. (WHO Radiology Working Group). Standardized interpretation of paediatric chest radiographs for the diagnosis of pneumonia in epidemiological studies. <em>Bull World Health Organ</em>. 2005;83(5):353–359. <a href="https://pubmed.ncbi.nlm.nih.gov/15976876/">PMID: 15976876</a> — 规范化定义肺泡实变、肺门旁/下肺野阴影及心缘与膈面轮廓消失等肺炎判定标准；RSNA 专家标注流程另见 Shih G et al., <em>Radiology: AI</em>. 2019 (<a href="https://doi.org/10.1148/ryai.2019180041">doi:10.1148/ryai.2019180041</a>)。</li>
+  <li id="ref-5">Felson B, Felson H. Localization of intrathoracic lesions by means of the postero-anterior roentgenogram; the silhouette sign. <em>Radiology</em>. 1950;55(3):363–374. <a href="https://doi.org/10.1148/55.3.363">doi:10.1148/55.3.363</a> — 经典轮廓征，对应本文的心缘模糊与膈面边缘亮度特征。</li>
+  <li id="ref-6">Li Q, Katsuragawa S, Ishida T, et al. Contralateral subtraction: a novel technique for detection of asymmetric abnormalities on digital chest radiographs. <em>Medical Physics</em>. 2000;27(1):47–55. <a href="https://doi.org/10.1118/1.598856">doi:10.1118/1.598856</a> — 镜像对齐左右肺以突出单侧异常阴影，对应本文的左右不对称特征。</li>
+  <li id="ref-7">Zech JR, Badgeley MA, Liu M, et al. Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: A cross-sectional study. <em>PLOS Medicine</em>. 2018;15(11):e1002683. <a href="https://doi.org/10.1371/journal.pmed.1002683">doi:10.1371/journal.pmed.1002683</a></li>
+  <li id="ref-8">DeGrave AJ, Janizek JD, Lee SI. AI for radiographic COVID-19 detection selects shortcuts over signal. <em>Nature Machine Intelligence</em>. 2021;3:610–619. <a href="https://doi.org/10.1038/s42256-021-00338-7">doi:10.1038/s42256-021-00338-7</a></li>
+</ol>
 <p class="note-box">本文为基于公开数据集的回顾性实验。RSNA 标注的是疑似肺炎的肺部阴影，不等于临床确诊，文中的分数不能用于诊断。示例胸片来自 <a href="https://data.mendeley.com/datasets/rscbjbr9sj/2">Kermany 等人的数据集</a>（CC BY 4.0），我们做了缩放、标注和加标记处理。</p>
 </div>
 
