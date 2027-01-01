@@ -1,7 +1,7 @@
-"""Recompute the six active terms for one RSNA test image with Python 3.
+"""Recompute the six active terms for one chest X-ray from the Kermany dataset with Python 3.
 
 Run python3 score.py. These are the saved measurements and fitted coefficients
-of the full-data Radiology as Code classifier. This example starts AFTER segmentation
+of the full-data CodeCXR classifier. This example starts AFTER segmentation
 and measurement. Its output is an uncalibrated research score.
 """
 from math import exp, isclose
@@ -9,22 +9,22 @@ from math import exp, isclose
 # Each row holds (image value, training mean, training SD, fitted weight).
 measurements = {
     "asymmetry": (
-        0.29869911074638367, 0.20382118080004427, 0.10857951453992536, 0.36515878645370353,
+        0.5995498895645142, 0.20382118080004427, 0.10857951453992536, 0.36515878645370353,
     ),
     "heart_border_loss": (
-        0.5400965809822083, 0.7704447350750449, 0.08369107502138531, 0.4084010397763413,
+        0.8196490406990051, 0.7704447350750449, 0.08369107502138531, 0.4084010397763413,
     ),
     "mid_vs_apex_excess": (
-        -0.27776697278022766, -0.05881406801140166, 0.15340186968161507, 0.45116609926221035,
+        0.16699165105819702, -0.05881406801140166, 0.15340186968161507, 0.45116609926221035,
     ),
     "bilateral_density": (
-        0.26447728276252747, 0.22687558134123587, 0.09338317472504347, 0.2833595375151374,
+        0.4078187048435211, 0.22687558134123587, 0.09338317472504347, 0.2833595375151374,
     ),
     "perihilar_density": (
-        0.2894842028617859, 0.3778632414602952, 0.12638778747570215, 0.07212013131302591,
+        0.7943514585494995, 0.3778632414602952, 0.12638778747570215, 0.07212013131302591,
     ),
     "airspace_homogenization": (
-        -0.11588703095912933, -0.09679031648302941, 0.019230620394405068, 0.16225010787749478,
+        -0.09790617227554321, -0.09679031648302941, 0.019230620394405068, 0.16225010787749478,
     ),
 }
 bias = -1.476146265397912
@@ -45,5 +45,5 @@ if __name__ == "__main__":
     for name, term in terms.items():
         print(f"{name:28} {term:+.4f}")
     print(f"Intercept {bias:+.4f}   Logit {logit:+.4f}   Score {prediction:.4f}")
-    assert isclose(logit, -3.0225447707404935)
+    assert isclose(logit, 1.53622581126375)
     print("Heart border loss set to its training mean:", round(score({"heart_border_loss"})[2], 4))

@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>把读片的眼力写成代码 — Xiaoxiao Li</title>
-  <meta name="description" content="标注不够、分数讲不清、医院没有显卡。我们把读片经验写成 Python 函数，看看这几件事能不能好办一点。">
+  <title>CodeCXR：用代码写一个可解释的胸片分类器 — Xiaoxiao Li</title>
+  <meta name="description" content="标注少、结果难解释、算力有限，是医学影像 AI 落地的三道坎。CodeCXR 让大模型参与编写影像特征，推理时只运行可审查的代码，每个分数都能追溯到像素。">
   <link rel="alternate" hreflang="zh-CN" href="https://xxlya.github.io/essays/chest-xray-as-code/">
   <link rel="alternate" hreflang="en" href="https://xxlya.github.io/essays/chest-xray-as-code/en.html">
   <meta name="author" content="Xiaoxiao (Shaun) Li">
 
   <meta property="og:type" content="article">
-  <meta property="og:title" content="把读片的眼力写成代码">
-  <meta property="og:description" content="标注不够、分数讲不清、医院没有显卡。我们把读片经验写成 Python 函数，看看这几件事能不能好办一点。">
+  <meta property="og:title" content="CodeCXR：用代码写一个可解释的胸片分类器">
+  <meta property="og:description" content="标注少、结果难解释、算力有限，是医学影像 AI 落地的三道坎。CodeCXR 让大模型参与编写影像特征，推理时只运行可审查的代码，每个分数都能追溯到像素。">
   <meta property="og:url" content="https://xxlya.github.io/essays/chest-xray-as-code/">
   <meta property="og:image" content="https://xxlya.github.io/essays/chest-xray-as-code/images/og-cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="把读片的眼力写成代码">
-  <meta name="twitter:description" content="标注不够、分数讲不清、医院没有显卡。我们把读片经验写成 Python 函数，看看这几件事能不能好办一点。">
+  <meta name="twitter:title" content="CodeCXR：用代码写一个可解释的胸片分类器">
+  <meta name="twitter:description" content="标注少、结果难解释、算力有限，是医学影像 AI 落地的三道坎。CodeCXR 让大模型参与编写影像特征，推理时只运行可审查的代码，每个分数都能追溯到像素。">
   <meta name="twitter:image" content="https://xxlya.github.io/essays/chest-xray-as-code/images/og-cover.jpg">
 
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="essay.css?v=8">
+  <link rel="stylesheet" href="essay.css?v=9">
 </head>
 <body>
 
@@ -38,7 +38,7 @@
         <span>Xiaoxiao Li</span>
       </a>
 
-      <div class="topbar-title" id="topbarTitle">Radiology as Code</div>
+      <div class="topbar-title" id="topbarTitle">CodeCXR</div>
 
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深色或浅色模式" title="切换深浅色模式">
         <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -61,105 +61,100 @@
   <main class="essay-shell">
     <article>
       <header class="essay-header">
-        <h1 class="essay-title" id="essayTitle">把读片的眼力写成代码</h1>
+        <h1 class="essay-title" id="essayTitle">CodeCXR： <span style="display:inline-block">用代码写一个可解释的胸片分类器</span></h1>
         <div class="byline">
           <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
           <span class="byline-sep">·</span>
-          <span>约 8 分钟阅读</span>
+          <span>约 9 分钟阅读</span>
           <span class="byline-sep">·</span>
           <a class="byline-author" lang="en" hreflang="en" href="en.html">English</a>
         </div>
       </header>
 
       <div class="prose">
-<p class="lead">医学影像 AI 的论文很多，真放到医院里用，常常先卡在几件很实际的事上。</p>
-<p>先是训练数据。神经网络要靠大量标注来学，而标注得请医生一张一张看。少见的病、规模小的医院，攒几十个病例都不容易。</p>
-<p>再就是讲不清楚。网络给一张片子打了 0.9 分，医生问为什么，它答不上来。热力图能指出它大概看了哪一块，却说不出它在那里量了什么。判错了，也很难知道该改哪里。更麻烦的是，它可能靠着跟病无关的线索拿了高分，我们还不知道。</p>
-<p>还有机器。训练时用的是高端显卡，到了诊室，可能只有一台普通电脑。</p>
-<p>医生读片倒是讲得出道理。他们常会比一比左右两边的肺，一边比另一边白，就多看两眼。心脏的边缘本来应该很清楚，要是有一段糊了，紧挨着它的肺里可能有东西。这些经验说得出来，应该也能写成代码。</p>
-<p>医生管这类线索叫征象。我们挑了十条，每条写成一个 Python 函数，从片子上量出一个数，再加权求和，判断有没有疑似肺炎的阴影。我把这种做法叫作 <strong>Radiology as Code</strong>。下面就照着前面几件事，一件一件地试。</p>
+<p class="lead">深度学习在胸片诊断上的论文很多，真正部署到医院时，往往卡在三个问题上。</p>
+<p><strong>标注数据不足。</strong>神经网络依赖大规模标注，而医学影像要由医生逐张标注。对罕见病和小型医院来说，几十个病例都不容易收集。</p>
+<p><strong>预测难以解释。</strong>网络输出 0.9 的概率，却给不出计算依据。热力图能指出大致的关注区域，但说不清模型在那里测量了什么。模型还可能利用与疾病无关的线索取得高分，也就是捷径学习（shortcut learning），从准确率上很难发现。</p>
+<p><strong>部署算力有限。</strong>训练用的是高端 GPU，诊室里可能只有一台普通电脑。</p>
+<p>我们尝试了另一种做法，叫作 <strong>CodeCXR</strong>。开发时，让大语言模型参与编写和修改影像特征的计算代码；推理时，只运行这些代码和一个线性分类器。下面以胸片上的疑似肺炎阴影为例，看看它在这三个问题上表现如何。</p>
 
-<h2>先教代码比较左右肺</h2>
-<p>人说一句“两边不一样”就够了，写代码得把每一步讲明白。先描出两边肺的轮廓，把其中一侧翻过来，跟另一侧叠在一起，再一格一格相减。</p>
-<figure class="wide lungfig" data-play="播放" data-pause="暂停"><div class="fighead"><figcaption>把“两边不一样”写成四行代码</figcaption><button class="action-btn" id="lungPlay" type="button">暂停</button></div>
-<div class="lunggrid"><svg id="lungSvg" viewBox="0 0 360 290" role="img" aria-label="示意动画：描出两侧肺，翻转右侧的肺并叠在左侧，逐格相减，合成一个不对称数值"></svg><ol><li><button type="button" data-step="0"><b>描出左右肺</b><code>left, right = segment(image)</code></button></li><li><button type="button" data-step="1"><b>翻过来，叠在一起</b><code>right = align(flip(right), left)</code></button></li><li><button type="button" data-step="2"><b>逐格相减</b><code>diff = abs(left[valid] - right[valid])</code></button></li><li><button type="button" data-step="3"><b>合成一个数</b><code>0.5 * (diff.mean() + percentile(diff, 85))</code></button></li></ol></div>
-<div class="knobs"><label>阴影大小 <span>占肺野 <span id="areaOut"></span></span><input id="kSize" type="range" min="4" max="45" value="24"></label><label>阴影浓度 <span id="densOut"></span><input id="kDens" type="range" min="0" max="100" value="65"></label></div>
-<div class="readout"><span>平均差 <b id="rMean"></b></span><span>第 85 百分位 <b id="rP85"></b></span><span class="final">不对称程度 <b id="rRes"></b></span></div><small>肺和阴影都是画出来的示意图，数值按图中的格子现算。代码略有简化。</small></figure>
-<p>最后一行是改过的。早期版本只算平均差，一小片阴影摊到整个肺上，很容易就被冲淡了，所以又加了第 85 百分位。改完还是有漏洞。你把上面的阴影缩到肺野的 15% 以下，再调浓度，第 85 百分位几乎不动。知道漏在哪一行，就知道下一版该改哪里。</p>
-<p>描轮廓这一步，我们用了一个很小的神经网络，只有 52 万个参数。它学的是 214 张标好心肺轮廓的胸片，还有一个大一些的网络描出来的轮廓，没用过肺炎标签，训练完就固定下来。后面怎么量，全写在代码里。写代码有编程智能体帮忙，跑一遍，翻一翻判错的片子，再回去改函数。这个路子受了翁家翌 <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a> 的启发。</p>
+<h2>系统设计</h2>
+<p>CodeCXR 分成开发和推理两个阶段。大模型只出现在开发阶段。它阅读判错的病例，提出或改写特征函数，再由验证集决定保留哪个版本。这种用错误反馈迭代代码的思路，受翁家翌 <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a> 中 heuristic learning 的启发。</p>
+<figure class="wide flow"><figcaption>CodeCXR 的开发与推理流程</figcaption><div class="tabs"><button type="button" data-show="all" data-text="点击上方按钮，查看每一类模块负责什么。蓝色框是整个流程中唯一的神经网络。" aria-pressed="true">全部</button><button type="button" data-show="llm" data-text="大模型只参与开发。它根据错例编写和修改特征函数，相当于 heuristic learning 中“学习代码”的部分。代码定稿后，推理不再需要它。" aria-pressed="false"><i class=llm></i>大模型</button><button type="button" data-show="code" data-text="置零、亮度标定和特征计算都由固定的 Python 程序完成，同样的输入总是得到同样的结果。输入白名单也写在这里。" aria-pressed="false"><i class=code></i>程序</button><button type="button" data-show="data" data-text="训练标签决定分类器的权重。验证集决定用哪一组特征、保留哪个版本的函数。验证集越大，越能可靠地比较更多候选版本，也能进一步调整函数里的常数，比如目前凭经验设定的第 85 百分位。" aria-pressed="false"><i class=data></i>随数据调整</button></div>
+<section class="dev"><h4>开发阶段 <small>离线进行，反复迭代</small></h4><div class="lane"><div class="node llm" data-kind="llm"><b>大模型改写代码</b><span>读取错例，提出或修改特征函数</span></div><i class="arrow" aria-hidden="true"></i><div class="node code" data-kind="code"><b>十个特征函数</b><span>可阅读、可测试的 Python 代码</span></div><i class="arrow" aria-hidden="true"></i><div class="node data" data-kind="data"><b>验证集比较</b><span>决定保留哪个版本</span></div></div><div class="loop"><span>错例反馈</span></div></section>
+<section class="inf"><h4>推理阶段 <small>每张胸片运行一次，不调用大模型</small></h4><div class="lane"><div class="io">胸片</div><i class="arrow" aria-hidden="true"></i><div class="node net" data-kind="net"><b>解剖分割</b><span>小型网络，训练后冻结</span></div><i class="arrow" aria-hidden="true"></i><div class="node code" data-kind="code"><b>区域置零与标定</b><span>只保留心肺，统一亮度</span></div><i class="arrow" aria-hidden="true"></i><div class="node code" data-kind="code"><b>计算十个特征</b><span>确定性程序</span></div><i class="arrow" aria-hidden="true"></i><div class="node data" data-kind="data"><b>非负线性分类器</b><span>由训练标签拟合权重</span></div><i class="arrow" aria-hidden="true"></i><div class="io">概率与逐项贡献</div></div></section>
+<p class="say" aria-live="polite">点击上方按钮，查看每一类模块负责什么。蓝色框是整个流程中唯一的神经网络。</p></figure>
+<p>推理流程是固定的。一个 52 万参数的小型网络先分割出心脏和左右肺，随后程序把这些区域以外的像素全部置零，统一亮度，再计算十个影像特征。最后由线性分类器加权求和，得到预测概率。分割网络没有用过肺炎标签，是整个流程里唯一的神经网络。</p>
+<details><summary>十个影像特征的定义</summary>
+<div class="signs"><h4>区域亮度</h4><dl><div class="on"><dt>肺门旁亮度，较高侧</dt><dd>肺中部靠近心脏的区域，取较白的一侧</dd></div><div class="on"><dt>肺门旁亮度，较低侧</dt><dd>同一区域取较暗的一侧，两侧都白时才会高</dd></div><div class=""><dt>肺底亮度</dt><dd>肺下部，取较白的一侧</dd></div><div class=""><dt>膈面边缘亮度</dt><dd>肺最下缘的一条窄带</dd></div></dl><h4>相对上肺的亮度差</h4><dl><div class="on"><dt>肺门旁减上肺，较大侧</dt><dd>左右分别计算，取较大值</dd></div><div class=""><dt>肺门旁减上肺，平均</dt><dd>左右两侧取平均</dd></div><div class=""><dt>肺底减上肺</dt><dd>左右分别计算，取较大值</dd></div></dl><h4>结构与纹理</h4><dl><div class="on"><dt>左右不对称</dt><dd>一侧翻转对齐后的逐点差异</dd></div><div class="on"><dt>心缘模糊</dt><dd>心脏边缘内外的亮度差越小，数值越高</dd></div><div class="on"><dt>纹理均匀度</dt><dd>肺内细碎的明暗变化越少，数值越高</dd></div></dl><small>肺门是血管和支气管进出肺的位置。亮度先做标定，肺内最透亮处约为 0，心脏为 1。所有特征都是数值越大越可疑。圆点标出使用全部训练数据后权重大于零的六个特征。</small></div>
+</details>
 
-<h2>十条征象都量些什么</h2>
-<p>刚才的左右对比是其中一条。肺炎会让肺里本该透亮的地方变白，所以十条里有七条都在量哪里更白，剩下三条看左右差别、心脏边缘和肺里的纹理。</p>
-<figure class="signs"><figcaption>十条征象</figcaption><h3>哪里更白</h3><dl><div class="on"><dt>肺门旁，较白的一侧</dt><dd>肺中间靠近心脏的区域有多白，取左右中较白的一侧</dd></div><div class="on"><dt>肺门旁，较暗的一侧</dt><dd>同一区域取较暗的一侧，两边都白，数才会高</dd></div><div class=""><dt>肺底</dt><dd>肺的下部有多白，取较白的一侧</dd></div><div class=""><dt>贴着膈肌的一圈</dt><dd>肺最下缘那一条有多白</dd></div></dl><h3>比肺的上部白多少</h3><dl><div class="on"><dt>肺门旁减上肺，差得多的一侧</dt><dd>左右分别算，取差值大的一侧</dd></div><div class=""><dt>肺门旁减上肺，两侧平均</dt><dd>左右合起来算平均</dd></div><div class=""><dt>肺底减上肺</dt><dd>左右分别算，取差值大的一侧</dd></div></dl><h3>其他</h3><dl><div class="on"><dt>左右不对称</dt><dd>翻过来对齐以后，两边差多少</dd></div><div class="on"><dt>心缘模糊</dt><dd>心脏边缘两侧的明暗差得越少，数越高</dd></div><div class="on"><dt>纹理均匀</dt><dd>肺里细碎的明暗变化越少，数越高</dd></div></dl><small>肺门是血管和支气管进出肺的地方。量之前先统一亮度，肺里最透亮的地方算 0，心脏算 1。每条都是数越大越可疑。圆点表示用全部数据拟合后权重大于零。</small></figure>
+<h2>可解释性：每个分数都能追溯到像素</h2>
+<p>下面是一张标注为肺炎的真实胸片。CodeCXR 给出的分数是 0.823，由六个特征的贡献相加得到。点击任意一行，可以看到这个特征读取了哪些像素；勾选右侧的方框，可以看到它取训练集平均值时，分数会怎么变。</p>
+<figure class="wide case calculator" data-bias="-1.476146265397912"><figcaption>单张胸片的预测依据</figcaption><div class="casegrid">
+<div><div class="stack"><img src="images/case.webp" alt="单张胸片的预测依据" width="512" height="512"><img src="images/case-asymmetry.webp" data-layer="asymmetry" alt="" width="512" height="512"><img src="images/case-mid_vs_apex_excess.webp" data-layer="mid_vs_apex_excess" alt="" width="512" height="512" hidden><img src="images/case-bilateral_density.webp" data-layer="bilateral_density" alt="" width="512" height="512" hidden><img src="images/case-heart_border_loss.webp" data-layer="heart_border_loss" alt="" width="512" height="512" hidden><img src="images/case-perihilar_density.webp" data-layer="perihilar_density" alt="" width="512" height="512" hidden><img src="images/case-airspace_homogenization.webp" data-layer="airspace_homogenization" alt="" width="512" height="512" hidden><img src="images/case-cnn.webp" data-layer="cnn" alt="" width="512" height="512" hidden><img class="lines" src="images/case-outline.webp" alt="" width="512" height="512"></div><p class="say" aria-live="polite">一侧翻转对齐后的逐点差异，颜色越深差异越大。</p></div>
+<div><table class="data-table"><thead><tr><th scope="col">特征</th><th scope="col">数值</th><th scope="col" colspan="2">对 logit 的贡献</th><th scope="col">取均值</th></tr></thead><tbody><tr data-term="1.3308570743718875" data-layer="asymmetry" data-say="一侧翻转对齐后的逐点差异，颜色越深差异越大。"><th scope="row"><button type="button">左右不对称</button></th><td>0.600</td><td>+1.331</td><td class="barcell"><i style="width:100.0%"></i></td><td><input type="checkbox" aria-label="取均值: 左右不对称"></td></tr><tr data-term="0.6641111068279175" data-layer="mid_vs_apex_excess" data-say="橙色区域（肺门旁）比蓝色区域（上肺）白多少。"><th scope="row"><button type="button">肺门旁减上肺，较大侧</button></th><td>0.167</td><td>+0.664</td><td class="barcell"><i style="width:49.9%"></i></td><td><input type="checkbox" aria-label="取均值: 肺门旁减上肺，较大侧"></td></tr><tr data-term="0.5490492258708982" data-layer="bilateral_density" data-say="较暗一侧肺门旁区域的亮度，两侧都白时才会高。"><th scope="row"><button type="button">肺门旁亮度，较低侧</button></th><td>0.408</td><td>+0.549</td><td class="barcell"><i style="width:41.3%"></i></td><td><input type="checkbox" aria-label="取均值: 肺门旁亮度，较低侧"></td></tr><tr data-term="0.24011030534813205" data-layer="heart_border_loss" data-say="心脏边缘内外两条窄带的亮度差，差得越少数值越高。"><th scope="row"><button type="button">心缘模糊</button></th><td>0.820</td><td>+0.240</td><td class="barcell"><i style="width:18.0%"></i></td><td><input type="checkbox" aria-label="取均值: 心缘模糊"></td></tr><tr data-term="0.23765891868766245" data-layer="perihilar_density" data-say="较白一侧肺门旁区域的亮度。"><th scope="row"><button type="button">肺门旁亮度，较高侧</button></th><td>0.794</td><td>+0.238</td><td class="barcell"><i style="width:17.9%"></i></td><td><input type="checkbox" aria-label="取均值: 肺门旁亮度，较高侧"></td></tr><tr data-term="-0.009414554444835582" data-layer="airspace_homogenization" data-say="肺内的细碎纹理，纹理越少数值越高。"><th scope="row"><button type="button">纹理均匀度</button></th><td>-0.098</td><td>-0.009</td><td class="barcell"><i style="width:0.7%"></i></td><td><input type="checkbox" aria-label="取均值: 纹理均匀度"></td></tr></tbody></table>
+<div class="scoreline"><output aria-live="polite">Logit <b id="logit">1.536</b> &nbsp;→&nbsp; 分数 <b id="prediction">0.823</b></output><button class="action-btn" type="button" id="restore">还原</button></div>
+<button class="action-btn cnnbtn" type="button" data-say="ResNet-18 输出 0.74。颜色越亮，网络在该位置的响应越强，但没有可供核对的测量值。">对比：ResNet-18 的响应图</button></div></div><small>绿色为肺轮廓，橙黄为心脏轮廓。 截距 -1.476</small></figure>
+<p>贡献最大的是左右不对称。图中右侧的肺野整体更白，这一项给 logit 加了 1.331。把它换成平均值，分数就从 0.823 降到 0.551。医生可以直接核对：两侧肺野是否真的不同，分割轮廓是否准确。</p>
+<p>ResNet-18 对同一张片子输出 0.74，它的响应图也落在肺野上，位置是合理的。但响应图回答不了“测量了什么”和“每个因素占多少”，判断出错时也没有对应的代码可以检查。</p>
+<p>这里的解释就是计算过程本身，不是事后近似。分类器的权重限制为非负，每个特征的方向也事先规定好，数值越大越可疑，训练过程不能把它反转。你可以<a href="score.py" download>下载这段 Python 代码</a>，用六个特征值重新算出 0.823。</p>
+<p>逐例检查也暴露了一个问题。在一些实变严重的片子上，分割网络会把阴影并入心影，后面的特征也就跟着出错。这类错误在叠加图上一眼就能看出来，只看一个概率则很难察觉。</p>
 
-<h2>0.046 分是怎么算出来的</h2>
-<p>肺炎标签只用来定每条征象占多大分量。方向是我们事先规定的，量出来的数越大，越像有问题，训练时不许反过来。用全部训练数据拟合之后，十条里有六条留了下来，就是上面标了圆点的那些。</p>
-<p>下面是测试集里的第一张片子，标注为阴性，模型给了 0.046。勾选任意一行，可以看看这一项要是换成训练集的平均水平，分数会变成多少。</p>
-<figure class="calculator" data-bias="-1.476146265397912">
-          <figcaption>一张测试胸片的六项得分</figcaption>
-          <p class="control">勾选任意一行，把这一项换成训练集均值，其他测量保持不变。</p>
-          <table class="data-table">
-            <thead><tr><th scope="col">征象</th><th scope="col">原值</th><th scope="col">贡献</th><th class="control" scope="col">用均值</th></tr></thead>
-            <tbody>
-            <tr data-term="0.3190796155908896"><th scope="row"><label for="term-3">左右不对称</label></th><td>0.299</td><td>+0.319</td><td class="control"><input type="checkbox" id="term-3" aria-label="用训练均值替换左右不对称"></td></tr>
-            <tr data-term="-1.1240675976265906"><th scope="row"><label for="term-4">心缘模糊</label></th><td>0.540</td><td>-1.124</td><td class="control"><input type="checkbox" id="term-4" aria-label="用训练均值替换心缘模糊"></td></tr>
-            <tr data-term="-0.6439564796159752"><th scope="row"><label for="term-6">肺门旁减上肺，差得多的一侧</label></th><td>-0.278</td><td>-0.644</td><td class="control"><input type="checkbox" id="term-6" aria-label="用训练均值替换肺门旁减上肺，差得多的一侧"></td></tr>
-            <tr data-term="0.11409764934519916"><th scope="row"><label for="term-1">肺门旁，较暗的一侧</label></th><td>0.264</td><td>+0.114</td><td class="control"><input type="checkbox" id="term-1" aria-label="用训练均值替换肺门旁，较暗的一侧"></td></tr>
-            <tr data-term="-0.05043135888638649"><th scope="row"><label for="term-0">肺门旁，较白的一侧</label></th><td>0.289</td><td>-0.050</td><td class="control"><input type="checkbox" id="term-0" aria-label="用训练均值替换肺门旁，较白的一侧"></td></tr>
-            <tr data-term="-0.16112033414971813"><th scope="row"><label for="term-8">纹理均匀</label></th><td>-0.116</td><td>-0.161</td><td class="control"><input type="checkbox" id="term-8" aria-label="用训练均值替换纹理均匀"></td></tr>
-            </tbody>
-          </table>
-          <div class="scoreline"><output aria-live="polite">Logit <b id="logit">-3.023</b> &nbsp; → &nbsp; 评分 <b id="prediction">0.046</b></output><button class="action-btn control" type="button" id="restore">还原</button></div>
-          <small>截距为 −1.476。计算时使用未舍入的数值。</small>
-        </figure>
-<p>这张片子左右有些差别，单看这一条，分数要往上加。但它的心缘比平均水平清楚，又把分数拉了下来。把心缘那一项换成平均值，0.046 就变成 0.130。</p>
-<p>要是有医生觉得这个分数给低了，我们可以打开心缘那个函数，看看轮廓描在哪儿，取了哪些像素。表里的六项加上截距，就是模型算分的全部依据。当然，算得清楚不等于看得对，轮廓描歪了，后面的数也会跟着错。想自己算一遍，可以<a href="score.py" download>下载这段 Python</a>，不用装别的包。</p>
+<h2>捷径学习：CNN 是怎么被误导的</h2>
+<p>假设某家医院的重症患者多用床旁机拍片，片子角上恰好都有同一种标记。模型只要认出标记，就能猜对大部分病例，完全不必看肺。</p>
+<p>我们用一个受控实验复现了这种情况。在 RSNA 训练集里，给 90% 的阳性片和 10% 的阴性片左上角加一个白色方块，然后训练一个常见的 ResNet-18 图像分类器。下面是它对一张正常胸片的预测。</p>
+<figure class="wide marker"><figcaption>同一张正常胸片，只改变左上角</figcaption><div class="trio"><div><img src="images/marker-before.webp" alt="原图" width="512" height="512" loading="lazy"><b>原图</b><span>CNN <em class="c0">0.04</em></span><span>CodeCXR <em>0.13</em></span></div><div><img src="images/marker-after.webp" alt="加入方块" width="512" height="512" loading="lazy"><b>加入方块</b><span>CNN <em class="c1">0.62</em></span><span>CodeCXR <em>0.13</em></span></div><div><img src="images/marker-after-cam.webp" alt="CNN 类激活图" width="512" height="512" loading="lazy"><b>CNN 类激活图</b></div></div><small>概率为模型输出的肺炎概率。右图越亮，对“肺炎”的贡献越大。</small></figure>
+<p>肺部没有任何变化，只加了一个方块，CNN 的肺炎概率就从 0.04 升到 0.62，激活图也集中在角落。CodeCXR 始终是 0.13，因为方块在心肺区域之外，还没进入特征计算就被置零了。</p>
+<p>在整个测试集上，差别更明显。</p>
+<figure class="methods"><figcaption>训练集带有方块时，RSNA 测试集 AUROC</figcaption><table class="data-table"><thead><tr><th scope="col">测试时的方块</th><th scope="col">CNN</th><th scope="col">CodeCXR</th></tr></thead><tbody><tr><th scope="row">与训练时一致</th><td style="--c:var(--s-res);--h:42%">0.937</td><td style="--c:var(--s-ours);--h:33%">0.751</td></tr><tr><th scope="row">没有方块</th><td style="--c:var(--s-res);--h:31%">0.720</td><td style="--c:var(--s-ours);--h:33%">0.750</td></tr><tr><th scope="row">关系反转</th><td style="--c:var(--s-res);--h:3%">0.155</td><td style="--c:var(--s-ours);--h:33%">0.750</td></tr></tbody></table><small>训练时 90% 的阳性片和 10% 的阴性片带有方块。三次实验的平均值。</small></figure>
+<p>方块与标签的关系和训练时一致，CNN 的 AUROC 高达 0.937，看上去非常好。拿掉方块，降到 0.720。把关系反过来，只剩 0.155，比随机猜测还差得多。CodeCXR 在三种情况下几乎没有变化。</p>
 
-<h2>片子的宽度，不许拿来当线索</h2>
-<p>我们另外拿了 624 张广州的儿童胸片（Kermany）来测试，发现里面有个坑。肺炎患儿的图普遍更窄。什么都不看，只按图片宽度排序，AUROC 就有 0.950。模型要是学会了看宽度，分数会很漂亮，可这跟肺炎没有关系。</p>
-<p>所以我们在代码里把这条路堵上。片子先缩放到统一大小，原图的宽高、文件名、拍摄信息一概不传给算分的函数。函数能用哪些测量，列在一张名单上，名单以外的直接报错。算分时也只读心肺轮廓里面的像素。</p>
-<p>光不给它看还不够。缩放会改变肺的形状，宽度的痕迹可能还留在图里。所以这批片子我们不拿总分说事，只挑宽度相差不到 5% 的，一张阳性配一张阴性，看模型能不能把阳性那张排在前面。对照组是从零训练的 ResNet-18，两边都只用 RSNA 的片子训练。</p>
-<p>只用 0.5% 的患者训练时，我们排对了 70.1%，ResNet-18 是 68.0%。训练数据全用上，我们是 75.0%，ResNet-18 到了 83.0%，比我们好。堵住捷径能让人放心一些，并不会让模型变得更会看病。</p>
-<p>我们还试过把心肺轮廓外面全部反色。轮廓保持不变时，624 张片子的分数一张都没变。可要是让网络在反色后的图上重新描一遍轮廓，有 267 张的分数变动超过 0.05。算分的代码守住了，描轮廓的网络还会受背景影响，接下来就该修它。</p>
+<h3>真实数据中的捷径：图像宽度</h3>
+<p>捷径不一定看得见。在 624 张广州儿童胸片（Kermany 数据集）中，肺炎组的原图明显更窄。什么都不看，只按宽度排序，AUROC 就有 0.950。</p>
+<figure class="hist"><figcaption>广州儿童胸片的原图宽度</figcaption><svg viewBox="0 0 610 262" role="img" aria-label="广州儿童胸片的原图宽度"><path class="grid" d="M70 105H600"/><text class="nm" x="0" y="99">正常</text><rect class="s-res" x="193.3" y="103.5" width="18.4" height="1.5"><title>正常 900–999: 0.4%</title></rect><rect class="s-res" x="213.7" y="103.5" width="18.4" height="1.5"><title>正常 1000–1099: 0.4%</title></rect><rect class="s-res" x="234.1" y="100.6" width="18.4" height="4.4"><title>正常 1100–1199: 1.3%</title></rect><rect class="s-res" x="254.5" y="87.6" width="18.4" height="17.4"><title>正常 1200–1299: 5.1%</title></rect><rect class="s-res" x="274.8" y="83.2" width="18.4" height="21.8"><title>正常 1300–1399: 6.4%</title></rect><rect class="s-res" x="295.2" y="75.9" width="18.4" height="29.1"><title>正常 1400–1499: 8.5%</title></rect><rect class="s-res" x="315.6" y="70.1" width="18.4" height="34.9"><title>正常 1500–1599: 10.3%</title></rect><rect class="s-res" x="336.0" y="74.5" width="18.4" height="30.5"><title>正常 1600–1699: 9.0%</title></rect><rect class="s-res" x="356.4" y="58.5" width="18.4" height="46.5"><title>正常 1700–1799: 13.7%</title></rect><rect class="s-res" x="376.8" y="74.5" width="18.4" height="30.5"><title>正常 1800–1899: 9.0%</title></rect><rect class="s-res" x="397.2" y="84.7" width="18.4" height="20.3"><title>正常 1900–1999: 6.0%</title></rect><rect class="s-res" x="417.5" y="71.6" width="18.4" height="33.4"><title>正常 2000–2099: 9.8%</title></rect><rect class="s-res" x="437.9" y="86.1" width="18.4" height="18.9"><title>正常 2100–2199: 5.6%</title></rect><rect class="s-res" x="458.3" y="93.4" width="18.4" height="11.6"><title>正常 2200–2299: 3.4%</title></rect><rect class="s-res" x="478.7" y="93.4" width="18.4" height="11.6"><title>正常 2300–2399: 3.4%</title></rect><rect class="s-res" x="499.1" y="93.4" width="18.4" height="11.6"><title>正常 2400–2499: 3.4%</title></rect><rect class="s-res" x="519.5" y="97.7" width="18.4" height="7.3"><title>正常 2500–2599: 2.1%</title></rect><rect class="s-res" x="539.8" y="102.1" width="18.4" height="2.9"><title>正常 2600–2699: 0.9%</title></rect><rect class="s-res" x="560.2" y="100.6" width="18.4" height="4.4"><title>正常 2700–2799: 1.3%</title></rect><path class="med" d="M368.0 17V105"/><text x="374.0" y="27">中位数 1,762</text><path class="grid" d="M70 215H600"/><text class="nm" x="0" y="209">肺炎</text><rect class="s-ours" x="152.5" y="210.6" width="18.4" height="4.4"><title>肺炎 700–799: 1.3%</title></rect><rect class="s-ours" x="172.9" y="190.6" width="18.4" height="24.4"><title>肺炎 800–899: 7.2%</title></rect><rect class="s-ours" x="193.3" y="156.6" width="18.4" height="58.4"><title>肺炎 900–999: 17.2%</title></rect><rect class="s-ours" x="213.7" y="134.8" width="18.4" height="80.2"><title>肺炎 1000–1099: 23.6%</title></rect><rect class="s-ours" x="234.1" y="151.4" width="18.4" height="63.6"><title>肺炎 1100–1199: 18.7%</title></rect><rect class="s-ours" x="254.5" y="174.9" width="18.4" height="40.1"><title>肺炎 1200–1299: 11.8%</title></rect><rect class="s-ours" x="274.8" y="186.2" width="18.4" height="28.8"><title>肺炎 1300–1399: 8.5%</title></rect><rect class="s-ours" x="295.2" y="198.4" width="18.4" height="16.6"><title>肺炎 1400–1499: 4.9%</title></rect><rect class="s-ours" x="315.6" y="202.8" width="18.4" height="12.2"><title>肺炎 1500–1599: 3.6%</title></rect><rect class="s-ours" x="336.0" y="208.9" width="18.4" height="6.1"><title>肺炎 1600–1699: 1.8%</title></rect><rect class="s-ours" x="356.4" y="212.4" width="18.4" height="2.6"><title>肺炎 1700–1799: 0.8%</title></rect><rect class="s-ours" x="397.2" y="213.3" width="18.4" height="1.7"><title>肺炎 1900–1999: 0.5%</title></rect><rect class="s-ours" x="417.5" y="214.1" width="18.4" height="0.9"><title>肺炎 2000–2099: 0.3%</title></rect><path class="med" d="M235.3 127V215"/><text x="241.3" y="137">中位数 1,111</text><text x="110.8" y="235" text-anchor="middle">500</text><text x="212.7" y="235" text-anchor="middle">1,000</text><text x="314.6" y="235" text-anchor="middle">1,500</text><text x="416.5" y="235" text-anchor="middle">2,000</text><text x="518.5" y="235" text-anchor="middle">2,500</text><text x="335" y="256" text-anchor="middle">原图宽度（像素）</text></svg></figure>
+<p>常规做法会先把图像缩放到统一尺寸，但宽度信息并没有因此消失，它会以拉伸程度和清晰度的形式留在像素里。我们只取正常片，用 CNN 提取的特征去预测原图宽度，预测值与真实宽度的秩相关达到 0.80。</p>
+<p>再看它会不会影响诊断。我们在这批数据上做五折交叉验证，把测试片左右各裁掉 10% 再缩放回原尺寸，模拟更窄的原图。CNN 把正常片误判为肺炎的比例从 9.4% 升到 28.2%，CodeCXR 从 18.8% 升到 24.4%。裁剪也会切掉一部分肺野，所以这个变化不能全算在宽度头上，但 CNN 明显更敏感。</p>
+<p>CodeCXR 在代码层面拒绝这类信号。特征函数有一份输入白名单，原图尺寸、文件名和拍摄参数都不在其中，传入名单以外的特征会直接报错。不过，这不等于完全免疫。用我们的十个特征预测宽度，秩相关仍有 0.59。在正常片上，误判率的起点也比 CNN 高。</p>
+<p>分割网络是另一个薄弱环节。把心肺以外的区域全部反色，如果沿用原来的轮廓，624 张片子的分数完全不变；如果重新分割，有 267 张的分数变化超过 0.05。</p>
 
-<h2>只有几十个病例，够不够</h2>
-<p>回到 RSNA 自己的测试集。只用 0.5% 的患者训练时，我们的 AUROC 是 0.736，ResNet-18 是 0.699。到 5% 的数据，ResNet-18 就追上来了。数据全用上，是 0.752 对 0.833，它明显更好。</p>
-<figure class="transfer"><figcaption>RSNA 测试集上的 AUROC</figcaption>
-<div class="legend"><span><i class="k-ours"></i>Radiology as Code</span><span><i class="k-res"></i>ResNet-18</span></div>
-<div class="panel"><svg viewBox="0 0 272 218" role="img" aria-label="RSNA 测试集上的 AUROC: 0.5% 0.736 vs 0.699; 1% 0.739 vs 0.710; 2% 0.741 vs 0.730; 5% 0.749 vs 0.761; 10% 0.751 vs 0.780; 25% 0.753 vs 0.800; 100% 0.752 vs 0.833"><path class="grid" d="M34 178.0H230"/><text class="tick" x="27" y="182.0" text-anchor="end">0.5</text><path class="grid" d="M34 141.6H230"/><text class="tick" x="27" y="145.6" text-anchor="end">0.6</text><path class="grid" d="M34 105.1H230"/><text class="tick" x="27" y="109.1" text-anchor="end">0.7</text><path class="grid" d="M34 68.7H230"/><text class="tick" x="27" y="72.7" text-anchor="end">0.8</text><path class="grid" d="M34 32.2H230"/><text class="tick" x="27" y="36.2" text-anchor="end">0.9</text><text class="tick" x="34.0" y="196" text-anchor="middle">0.5%</text><text class="tick" x="85.3" y="196" text-anchor="middle">2%</text><text class="tick" x="144.8" y="196" text-anchor="middle">10%</text><text class="tick" x="230.0" y="196" text-anchor="middle">100%</text><text class="tick" x="132" y="214" text-anchor="middle">训练患者比例</text><g class="s-res"><polyline points="34.0,105.5 59.6,101.3 85.3,94.2 119.2,83.0 144.8,75.9 178.7,68.6 230.0,56.6"/><rect x="30.3" y="101.8" width="7.4" height="7.4"/><rect x="55.9" y="97.6" width="7.4" height="7.4"/><rect x="81.6" y="90.5" width="7.4" height="7.4"/><rect x="115.5" y="79.3" width="7.4" height="7.4"/><rect x="141.1" y="72.2" width="7.4" height="7.4"/><rect x="175.0" y="64.9" width="7.4" height="7.4"/><rect x="226.3" y="52.9" width="7.4" height="7.4"/></g><text class="val" x="238" y="60.1">0.833</text><g class="s-ours"><polyline points="34.0,92.0 59.6,91.1 85.3,90.0 119.2,87.1 144.8,86.5 178.7,85.7 230.0,86.2"/><circle cx="34.0" cy="92.0" r="4"/><circle cx="59.6" cy="91.1" r="4"/><circle cx="85.3" cy="90.0" r="4"/><circle cx="119.2" cy="87.1" r="4"/><circle cx="144.8" cy="86.5" r="4"/><circle cx="178.7" cy="85.7" r="4"/><circle cx="230.0" cy="86.2" r="4"/></g><text class="val" x="238" y="89.7">0.752</text><rect class="hit" x="17.0" y="8" width="29.8" height="172" data-x="34.0" data-t="0.5%&#10;Radiology as Code 0.736　ResNet-18 0.699"/><rect class="hit" x="46.8" y="8" width="25.6" height="172" data-x="59.6" data-t="1%&#10;Radiology as Code 0.739　ResNet-18 0.710"/><rect class="hit" x="72.5" y="8" width="29.8" height="172" data-x="85.3" data-t="2%&#10;Radiology as Code 0.741　ResNet-18 0.730"/><rect class="hit" x="102.2" y="8" width="29.8" height="172" data-x="119.2" data-t="5%&#10;Radiology as Code 0.749　ResNet-18 0.761"/><rect class="hit" x="132.0" y="8" width="29.8" height="172" data-x="144.8" data-t="10%&#10;Radiology as Code 0.751　ResNet-18 0.780"/><rect class="hit" x="161.8" y="8" width="42.6" height="172" data-x="178.7" data-t="25%&#10;Radiology as Code 0.753　ResNet-18 0.800"/><rect class="hit" x="204.4" y="8" width="42.6" height="172" data-x="230.0" data-t="100%&#10;Radiology as Code 0.752　ResNet-18 0.833"/><path class="cross" d="M0 14V178"/></svg><output class="tip">&nbsp;</output></div><small>按两种拍摄体位分别计算后取平均。训练比例按对数刻度排列。</small></figure>
-<p>我的理解是，十个数能装下的信息就这么多。标注少的时候，写好的规则帮了大忙，十条等权相加，一张肺炎标签都不用，也有 0.719。标注多了，ResNet-18 还能学到我们没写进去的东西，我们的曲线却早早就平了。</p>
+<h2>小样本性能</h2>
+<p>在 RSNA 测试集上，只用 0.5% 的训练患者时，CodeCXR 的 AUROC 是 0.736，ResNet-18 是 0.699。数据增加到 5%，ResNet-18 反超。使用全部训练数据时是 0.752 对 0.833，ResNet-18 明显更好。</p>
+<figure class="transfer"><figcaption>RSNA 测试集 AUROC</figcaption>
+<div class="legend"><span><i class="k-ours"></i>CodeCXR</span><span><i class="k-res"></i>ResNet-18</span></div>
+<div class="panel"><svg viewBox="0 0 272 218" role="img" aria-label="RSNA 测试集 AUROC: 0.5% 0.736 vs 0.699; 1% 0.739 vs 0.710; 2% 0.741 vs 0.730; 5% 0.749 vs 0.761; 10% 0.751 vs 0.780; 25% 0.753 vs 0.800; 100% 0.752 vs 0.833"><path class="grid" d="M34 178.0H230"/><text class="tick" x="27" y="182.0" text-anchor="end">0.5</text><path class="grid" d="M34 141.6H230"/><text class="tick" x="27" y="145.6" text-anchor="end">0.6</text><path class="grid" d="M34 105.1H230"/><text class="tick" x="27" y="109.1" text-anchor="end">0.7</text><path class="grid" d="M34 68.7H230"/><text class="tick" x="27" y="72.7" text-anchor="end">0.8</text><path class="grid" d="M34 32.2H230"/><text class="tick" x="27" y="36.2" text-anchor="end">0.9</text><text class="tick" x="34.0" y="196" text-anchor="middle">0.5%</text><text class="tick" x="85.3" y="196" text-anchor="middle">2%</text><text class="tick" x="144.8" y="196" text-anchor="middle">10%</text><text class="tick" x="230.0" y="196" text-anchor="middle">100%</text><text class="tick" x="132" y="214" text-anchor="middle">训练患者比例</text><g class="s-res"><polyline points="34.0,105.5 59.6,101.3 85.3,94.2 119.2,83.0 144.8,75.9 178.7,68.6 230.0,56.6"/><rect x="30.3" y="101.8" width="7.4" height="7.4"/><rect x="55.9" y="97.6" width="7.4" height="7.4"/><rect x="81.6" y="90.5" width="7.4" height="7.4"/><rect x="115.5" y="79.3" width="7.4" height="7.4"/><rect x="141.1" y="72.2" width="7.4" height="7.4"/><rect x="175.0" y="64.9" width="7.4" height="7.4"/><rect x="226.3" y="52.9" width="7.4" height="7.4"/></g><text class="val" x="238" y="60.1">0.833</text><g class="s-ours"><polyline points="34.0,92.0 59.6,91.1 85.3,90.0 119.2,87.1 144.8,86.5 178.7,85.7 230.0,86.2"/><circle cx="34.0" cy="92.0" r="4"/><circle cx="59.6" cy="91.1" r="4"/><circle cx="85.3" cy="90.0" r="4"/><circle cx="119.2" cy="87.1" r="4"/><circle cx="144.8" cy="86.5" r="4"/><circle cx="178.7" cy="85.7" r="4"/><circle cx="230.0" cy="86.2" r="4"/></g><text class="val" x="238" y="89.7">0.752</text><rect class="hit" x="17.0" y="8" width="29.8" height="172" data-x="34.0" data-t="0.5%&#10;CodeCXR 0.736　ResNet-18 0.699"/><rect class="hit" x="46.8" y="8" width="25.6" height="172" data-x="59.6" data-t="1%&#10;CodeCXR 0.739　ResNet-18 0.710"/><rect class="hit" x="72.5" y="8" width="29.8" height="172" data-x="85.3" data-t="2%&#10;CodeCXR 0.741　ResNet-18 0.730"/><rect class="hit" x="102.2" y="8" width="29.8" height="172" data-x="119.2" data-t="5%&#10;CodeCXR 0.749　ResNet-18 0.761"/><rect class="hit" x="132.0" y="8" width="29.8" height="172" data-x="144.8" data-t="10%&#10;CodeCXR 0.751　ResNet-18 0.780"/><rect class="hit" x="161.8" y="8" width="42.6" height="172" data-x="178.7" data-t="25%&#10;CodeCXR 0.753　ResNet-18 0.800"/><rect class="hit" x="204.4" y="8" width="42.6" height="172" data-x="230.0" data-t="100%&#10;CodeCXR 0.752　ResNet-18 0.833"/><path class="cross" d="M0 14V178"/></svg><output class="tip">&nbsp;</output></div><small>两种拍摄体位的平均值。点击或悬停可查看数值。横轴为对数刻度。</small></figure>
+<p>十个特征的表达能力有限，曲线很快就进入平台期。ResNet-18 则能从更多标注中学到我们没有写进代码的模式。</p>
 
-<h2>换成别的方法呢</h2>
-<p>我们的打分说到底就是加权求和。那换成普通的逻辑回归、树模型，或者让符号回归自己去找公式，会不会更好？我们让每种方法都用同一批患者训练，各给三组设置，用同一批验证片挑一组。</p>
-<p>这里只看标注很少的情况，训练数据从 0% 加到 1%。0% 就是一张肺炎标签都不给。</p>
-<figure class="methods"><figcaption>标注很少时，各种方法的 AUROC</figcaption><table class="data-table"><thead><tr><th scope="col">训练比例</th><th scope="col">0%</th><th scope="col">0.1%</th><th scope="col">0.5%</th><th scope="col">1%</th></tr></thead><tbody><tr class="grp"><th scope="colgroup" colspan="5">直接看像素</th></tr><tr><th scope="row">逻辑回归</th><td>—</td><td style="--h:8%">0.604</td><td style="--h:21%">0.662</td><td style="--h:21%">0.661</td></tr><tr><th scope="row">随机森林</th><td>—</td><td style="--h:3%">0.581</td><td style="--h:21%">0.658</td><td style="--h:22%">0.664</td></tr><tr><th scope="row">梯度提升</th><td>—</td><td style="--h:1%">0.575</td><td style="--h:14%">0.631</td><td style="--h:17%">0.641</td></tr><tr><th scope="row">ResNet-18</th><td>—</td><td style="--h:18%">0.647</td><td style="--h:30%">0.699</td><td style="--h:33%">0.710</td></tr><tr class="grp"><th scope="colgroup" colspan="5">看十条征象</th></tr><tr><th scope="row">单棵决策树</th><td>—</td><td style="--h:8%">0.603</td><td style="--h:13%">0.625</td><td style="--h:23%">0.669</td></tr><tr><th scope="row">符号回归</th><td>—</td><td style="--h:19%">0.651</td><td style="--h:27%">0.685</td><td style="--h:38%">0.735</td></tr><tr><th scope="row">逻辑回归</th><td>—</td><td style="--h:32%">0.708</td><td style="--h:39%">0.735</td><td style="--h:40%">0.743</td></tr><tr><th scope="row">随机森林</th><td>—</td><td style="--h:28%">0.689</td><td style="--h:37%">0.730</td><td style="--h:40%">0.741</td></tr><tr><th scope="row">梯度提升</th><td>—</td><td style="--h:19%">0.653</td><td style="--h:30%">0.699</td><td style="--h:35%">0.722</td></tr><tr class=me><th scope="row">Radiology as Code</th><td style="--h:35%">0.719</td><td style="--h:36%">0.723</td><td style="--h:39%">0.736</td><td style="--h:39%">0.739</td></tr></tbody></table><small>RSNA 测试集，越高越好，颜色越重分数越高。0.1% 到 1% 都是五次实验的平均。横线表示没有标签就没法训练。看像素时，ResNet-18 用 256 × 256，其余用 32 × 32。</small></figure>
-<p>先看上半截。直接看像素时，逻辑回归和树模型都学得吃力，给到 1% 的数据，最高也只有 0.664。把像素换成那十条征象，同样的逻辑回归，1% 时就从 0.661 升到 0.743。</p>
-<p>再看下半截。一张标签都没有的时候，只有我们能打分，因为每条征象往哪个方向算异常，写代码时就定好了，等权加起来就有 0.719。0.1% 时我们最高。到 0.5%，普通逻辑回归追平了我们，1% 时它和随机森林都略高一点。数据全用上，梯度提升能到 0.780，我们是 0.752。起作用的主要是那十条征象。事先定好方向，在标注极少的时候还能再帮一把。</p>
-<p>我们还是选了最简单的加权求和，因为它好查。随机森林有 500 棵树，很难一棵棵看过去。普通逻辑回归的权重可以是负的，23 次实验里有 20 次，至少有一条征象被学反了。比如肺底越白，它反而觉得越不像肺炎，医生看了会皱眉头。我们把方向锁死，全量时为此少了大约 1 个百分点。</p>
-<p>符号回归很有意思。数据全用上时，它自己找到的公式只用了两条征象。</p>
+<h2>与其他方法的比较</h2>
+<p>我们比较了逻辑回归、几种树模型和符号回归。其中梯度提升树（GBDT）会依次训练许多棵小决策树，每一棵都去修正前面的误差，XGBoost 就属于这一类。符号回归则直接搜索由特征组成的数学公式。</p>
+<p>各方法使用相同的训练患者，各有三组候选配置，都用同一个验证集选择。训练数据从 0% 到 1%，其中 0% 表示不使用任何肺炎标签。</p>
+<figure class="methods"><figcaption>标注极少时的 AUROC</figcaption><table class="data-table"><thead><tr><th scope="col">训练比例</th><th scope="col">0%</th><th scope="col">0.1%</th><th scope="col">0.5%</th><th scope="col">1%</th></tr></thead><tbody><tr class="grp"><th scope="colgroup" colspan="5">输入：像素</th></tr><tr><th scope="row">逻辑回归</th><td>—</td><td style="--h:8%">0.604</td><td style="--h:21%">0.662</td><td style="--h:21%">0.661</td></tr><tr><th scope="row">随机森林</th><td>—</td><td style="--h:3%">0.581</td><td style="--h:21%">0.658</td><td style="--h:22%">0.664</td></tr><tr><th scope="row">梯度提升树（GBDT）</th><td>—</td><td style="--h:1%">0.575</td><td style="--h:14%">0.631</td><td style="--h:17%">0.641</td></tr><tr><th scope="row">ResNet-18</th><td>—</td><td style="--h:18%">0.647</td><td style="--h:30%">0.699</td><td style="--h:33%">0.710</td></tr><tr class="grp"><th scope="colgroup" colspan="5">输入：十个特征</th></tr><tr><th scope="row">决策树</th><td>—</td><td style="--h:8%">0.603</td><td style="--h:13%">0.625</td><td style="--h:23%">0.669</td></tr><tr><th scope="row">符号回归</th><td>—</td><td style="--h:19%">0.651</td><td style="--h:27%">0.685</td><td style="--h:38%">0.735</td></tr><tr><th scope="row">逻辑回归</th><td>—</td><td style="--h:32%">0.708</td><td style="--h:39%">0.735</td><td style="--h:40%">0.743</td></tr><tr><th scope="row">随机森林</th><td>—</td><td style="--h:28%">0.689</td><td style="--h:37%">0.730</td><td style="--h:40%">0.741</td></tr><tr><th scope="row">梯度提升树（GBDT）</th><td>—</td><td style="--h:19%">0.653</td><td style="--h:30%">0.699</td><td style="--h:35%">0.722</td></tr><tr class=me><th scope="row">CodeCXR</th><td style="--h:35%">0.719</td><td style="--h:36%">0.723</td><td style="--h:39%">0.736</td><td style="--h:39%">0.739</td></tr></tbody></table><small>RSNA 测试集，颜色越重数值越高。0.1% 到 1% 为五次实验的平均值。横线表示没有标签时无法训练。像素输入中，ResNet-18 使用 256 × 256，其余使用 32 × 32。</small></figure>
+<p>有两点比较清楚。第一，输入比分类器更重要。同样是逻辑回归，1% 数据时，输入从像素换成十个特征，AUROC 从 0.661 升到 0.743。第二，预先规定特征方向，在标注极少时有帮助。没有标签时，把十个特征等权相加就有 0.719；0.1% 时 CodeCXR 最高。到 1%，普通逻辑回归和随机森林已经略微领先。使用全部数据时，GBDT 能达到 0.780，CodeCXR 是 0.752。</p>
+<p>我们仍然选择非负线性分类器，用少量准确率换取可审查性。随机森林有 500 棵树，很难逐棵检查。普通逻辑回归的权重可以为负，在 23 次实验中有 20 次，至少有一个特征的方向与医学先验相反。例如，肺底越白，预测的肺炎概率反而越低。</p>
+<p>符号回归的结果很简洁。使用全部数据时，它找到的公式只包含两个特征，AUROC 为 0.745。</p>
 <pre class="rule-card"><code>min(0.607, asymmetry) + mid_vs_apex - 1.352</code></pre>
-<p>左右差多少，肺中部比肺尖白多少，加起来就有 0.745。可它在小数据上不稳。0.5% 的实验做了五次，找出五个不同的公式，最差的一次不到 0.6。</p>
+<p>但它在小样本下不稳定。0.5% 数据的五次实验得到了五个不同的公式，最差的一次 AUROC 不到 0.6。</p>
 
-<h2>没有显卡，能跑多快</h2>
-<p>我们从测试集里抽了 200 张片子，只用 CPU，一张一张地跑，从读到像素开始，算到出分为止。</p>
-<p>第一次测就碰了壁。原来描轮廓的网络太大，一张要 204 毫秒，比 ResNet-18 还慢，而打分只要 0.02 毫秒。所以我们换上了前面说的那个小网络，轮廓描得一样准，时间降到 <strong>18.6 毫秒</strong>。</p>
-<figure class="cpu"><figcaption>单个 CPU 核，处理一张片子要多久</figcaption><dl><div><dt>Radiology as Code</dt><dd><i class="k-ours" style="width:7.1%"></i><b>18.6 毫秒</b></dd></div><div><dt>ResNet-18，256 像素</dt><dd><i class="k-res" style="width:15.2%"></i><b>39.8 毫秒</b></dd></div><div><dt>ResNet-18，512 像素</dt><dd><i class="k-res" style="width:54.5%"></i><b>143.0 毫秒</b></dd></div><div><dt>Radiology as Code，换小网络之前</dt><dd><i class="k-ours" style="width:78.0%"></i><b>204.5 毫秒</b></dd></div></dl><small>200 张片子的中位数。18.6 毫秒里，描轮廓 11.9，量征象 6.7，打分 0.02。</small></figure>
-<p>我们也给 ResNet-18 提了速，把输入从 512 像素减到 256，准确率没有下降。只用一个 CPU 核时，它看一遍要 39.8 毫秒，我们快了一倍多。要是机器有八个核可用，它能降到 15.0 毫秒，我们是 16.8 毫秒，优势就没了，因为我们的测量代码还不会用多个核。</p>
-<p>还有一个省时间的地方。征象量过一次可以存下来，以后调权重、换阈值，每张片子重算只要 0.02 毫秒，一万张也不到一秒。神经网络改了参数，就得把片子从头再跑一遍。</p>
-<details><summary>完整数字和实验细节</summary>
-<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">训练比例</th><th scope="col">宽度相近，排对比例</th><th scope="col">RSNA</th></tr></thead><tbody><tr><th scope="row">0.5%</th><td>0.701 ± 0.040<br>0.680 ± 0.120</td><td>0.736 ± 0.010<br>0.699 ± 0.022</td></tr><tr><th scope="row">1%</th><td>0.722 ± 0.029<br>0.733 ± 0.081</td><td>0.739 ± 0.011<br>0.710 ± 0.008</td></tr><tr><th scope="row">2%</th><td>0.737 ± 0.030<br>0.705 ± 0.069</td><td>0.741 ± 0.011<br>0.730 ± 0.004</td></tr><tr><th scope="row">5%</th><td>0.750 ± 0.018<br>0.787 ± 0.038</td><td>0.749 ± 0.004<br>0.761 ± 0.009</td></tr><tr><th scope="row">10%</th><td>0.758<br>0.798</td><td>0.751<br>0.780</td></tr><tr><th scope="row">25%</th><td>0.742<br>0.852</td><td>0.753<br>0.800</td></tr><tr><th scope="row">100%</th><td>0.750<br>0.830</td><td>0.752<br>0.833</td></tr></tbody></table></div><p>每格上面一行是 Radiology as Code，下面一行是 ResNet-18。</p><div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">方法</th><th scope="col">0.1%</th><th scope="col">0.5%</th><th scope="col">1%</th></tr></thead><tbody><tr><th scope="row">逻辑回归<br><small>直接看像素</small></th><td>0.604 ± 0.050</td><td>0.662 ± 0.013</td><td>0.661 ± 0.017</td></tr><tr><th scope="row">随机森林<br><small>直接看像素</small></th><td>0.581 ± 0.067</td><td>0.658 ± 0.009</td><td>0.664 ± 0.015</td></tr><tr><th scope="row">梯度提升<br><small>直接看像素</small></th><td>0.575 ± 0.047</td><td>0.631 ± 0.017</td><td>0.641 ± 0.021</td></tr><tr><th scope="row">ResNet-18<br><small>直接看像素</small></th><td>0.647 ± 0.022</td><td>0.699 ± 0.022</td><td>0.710 ± 0.008</td></tr><tr><th scope="row">单棵决策树<br><small>看十条征象</small></th><td>0.603 ± 0.028</td><td>0.625 ± 0.046</td><td>0.669 ± 0.028</td></tr><tr><th scope="row">符号回归<br><small>看十条征象</small></th><td>0.651 ± 0.033</td><td>0.685 ± 0.052</td><td>0.735 ± 0.013</td></tr><tr><th scope="row">逻辑回归<br><small>看十条征象</small></th><td>0.708 ± 0.028</td><td>0.735 ± 0.010</td><td>0.743 ± 0.006</td></tr><tr><th scope="row">随机森林<br><small>看十条征象</small></th><td>0.689 ± 0.015</td><td>0.730 ± 0.009</td><td>0.741 ± 0.009</td></tr><tr><th scope="row">梯度提升<br><small>看十条征象</small></th><td>0.653 ± 0.058</td><td>0.699 ± 0.024</td><td>0.722 ± 0.014</td></tr><tr><th scope="row">Radiology as Code<br><small>看十条征象</small></th><td>0.723 ± 0.024</td><td>0.736 ± 0.010</td><td>0.739 ± 0.011</td></tr></tbody></table></div>
-<p>RSNA 和方法对比都是 AUROC，先按拍摄体位分别计算，再取平均。训练集共有 9,269 位患者，0.1%、0.5% 和 1% 分别是 9 位、46 位和 93 位。5% 及以下各做了五次配对实验，表中是均值 ± 标准差，其余各做一次。所有方法都用同样的 2,899 张 RSNA 验证片挑设置，这些片子不算在训练比例里，所以 0.1% 那一档实际参考的标注比 9 位患者多得多。0% 完全没用肺炎标签，只用训练片算了每条征象的均值和标准差。如果把两种体位混在一起算，2% 数据时 ResNet-18 会略高，0.799 对 0.792。</p>
-<p>符号回归用的是 PySR，可用的运算有加、减、乘、取大和取小，公式最长 20 个节点，训练片超过 4,000 张时随机取 4,000 张来搜索。公式里的征象都先做过标准化。</p>
-<p>测速用的是 Intel i9-11900，PyTorch 2.9，32 位浮点，表中取中位数。ResNet-18 的准确率是原图和左右翻转图取平均的结果，这样跑两遍，单核要 77.4 毫秒。只跑一遍，全量时 AUROC 也是 0.833，所以正文按一遍的时间比。</p>
-<p>描轮廓的小网络在 45 张没用过的 Wingspan 胸片上，Dice 是 0.954，原来的大网络是 0.953。训练它时用到了 RSNA 训练片的图像，没有用肺炎标签。换网络之前，全量 AUROC 是 0.744。</p>
-<p>那些测量函数是看着 RSNA 训练集和验证集的错例改出来的，所以训练比例只算了定权重用的数据，没算写代码时参考的片子，0% 也一样。逻辑回归、树模型和符号回归用的也是这十条征象，同样沾了光。广州的片子没有参与拟合和选型，但我们根据它上面的干扰测试改进过描轮廓的网络。</p>
-<p>用全部数据训练后，在广州的正常片子里，分数和原图宽度仍有相关，我们的 Spearman 系数是 −0.39，ResNet-18 是 −0.62。不读宽度，不代表宽度的影响已经清干净。</p>
-<p>这篇没有讨论换一家医院的表现。我们用上一版模型在印第安纳的 OpenI 上测过，用全部数据训练时 ResNet-18 更好，0.808 对 0.649。</p></details>
+<h2>CPU 推理速度</h2>
+<p>我们从测试集中抽取 200 张胸片，在 CPU 上逐张运行，计时从内存中的像素到输出分数。</p>
+<figure class="cpu"><figcaption>单核 CPU 上每张胸片的推理时间</figcaption><dl><div><dt>CodeCXR</dt><dd><i class="k-ours" style="width:10.1%"></i><b>18.6 毫秒</b></dd></div><div><dt>ResNet-18，256 像素</dt><dd><i class="k-res" style="width:21.7%"></i><b>39.8 毫秒</b></dd></div><div><dt>ResNet-18，512 像素</dt><dd><i class="k-res" style="width:78.0%"></i><b>143.0 毫秒</b></dd></div></dl></figure>
+<p>单核条件下，CodeCXR 每张需要 18.6 毫秒，256 像素输入的 ResNet-18 需要 39.8 毫秒，快了一倍多。使用八个核时，ResNet-18 降到 15.0 毫秒，CodeCXR 是 16.8 毫秒，速度优势消失，因为特征计算目前还没有并行化。</p>
+<p>特征可以缓存。之后调整权重或阈值，每张只需 0.02 毫秒，不必重新处理图像。</p>
 
-<h2>什么时候用得上</h2>
-<p>要是手里有几万张标注好的片子，又只看准确率，我会用 ResNet-18。要是只有几十个标注病例，机器也普通，或者每个分数都得讲得出道理，我会先试试把规则写成代码。</p>
-<p>下一个想查的还是左右对比。病人拍片时身子稍微转一点，两边的肺也会显得不一样，我怀疑有些误报就是这么来的。要改的就是那个函数，挑一批体位偏斜的片子出来，试一试就知道。</p>
-<p class="note-box">本文用的是公开数据集，属于回顾性实验。RSNA 标注的是疑似肺炎的肺部阴影，不等于确诊。这里的分数不能用于临床诊断。</p>
+<h2>适用场景</h2>
+<p>如果有数万张标注影像，而且只关心准确率，ResNet-18 是更好的选择。如果只有几十个标注病例、需要在普通 CPU 上运行，或者每个预测都必须能够审查，CodeCXR 更合适。</p>
+<p>下一步有两件事：提高分割网络对严重实变和背景变化的鲁棒性，以及检查左右不对称这个特征是否会受患者体位旋转影响。</p>
+<details><summary>实验设置与完整结果</summary>
+<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">训练比例</th><th scope="col">宽度配对</th><th scope="col">RSNA</th></tr></thead><tbody><tr><th scope="row">0.5%</th><td>0.701 ± 0.040<br>0.680 ± 0.120</td><td>0.736 ± 0.010<br>0.699 ± 0.022</td></tr><tr><th scope="row">1%</th><td>0.722 ± 0.029<br>0.733 ± 0.081</td><td>0.739 ± 0.011<br>0.710 ± 0.008</td></tr><tr><th scope="row">2%</th><td>0.737 ± 0.030<br>0.705 ± 0.069</td><td>0.741 ± 0.011<br>0.730 ± 0.004</td></tr><tr><th scope="row">5%</th><td>0.750 ± 0.018<br>0.787 ± 0.038</td><td>0.749 ± 0.004<br>0.761 ± 0.009</td></tr><tr><th scope="row">10%</th><td>0.758<br>0.798</td><td>0.751<br>0.780</td></tr><tr><th scope="row">25%</th><td>0.742<br>0.852</td><td>0.753<br>0.800</td></tr><tr><th scope="row">100%</th><td>0.750<br>0.830</td><td>0.752<br>0.833</td></tr></tbody></table></div><p>每格第一行是 CodeCXR，第二行是 ResNet-18。</p><div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">方法</th><th scope="col">0.1%</th><th scope="col">0.5%</th><th scope="col">1%</th></tr></thead><tbody><tr><th scope="row">逻辑回归<br><small>输入：像素</small></th><td>0.604 ± 0.050</td><td>0.662 ± 0.013</td><td>0.661 ± 0.017</td></tr><tr><th scope="row">随机森林<br><small>输入：像素</small></th><td>0.581 ± 0.067</td><td>0.658 ± 0.009</td><td>0.664 ± 0.015</td></tr><tr><th scope="row">梯度提升树（GBDT）<br><small>输入：像素</small></th><td>0.575 ± 0.047</td><td>0.631 ± 0.017</td><td>0.641 ± 0.021</td></tr><tr><th scope="row">ResNet-18<br><small>输入：像素</small></th><td>0.647 ± 0.022</td><td>0.699 ± 0.022</td><td>0.710 ± 0.008</td></tr><tr><th scope="row">决策树<br><small>输入：十个特征</small></th><td>0.603 ± 0.028</td><td>0.625 ± 0.046</td><td>0.669 ± 0.028</td></tr><tr><th scope="row">符号回归<br><small>输入：十个特征</small></th><td>0.651 ± 0.033</td><td>0.685 ± 0.052</td><td>0.735 ± 0.013</td></tr><tr><th scope="row">逻辑回归<br><small>输入：十个特征</small></th><td>0.708 ± 0.028</td><td>0.735 ± 0.010</td><td>0.743 ± 0.006</td></tr><tr><th scope="row">随机森林<br><small>输入：十个特征</small></th><td>0.689 ± 0.015</td><td>0.730 ± 0.009</td><td>0.741 ± 0.009</td></tr><tr><th scope="row">梯度提升树（GBDT）<br><small>输入：十个特征</small></th><td>0.653 ± 0.058</td><td>0.699 ± 0.024</td><td>0.722 ± 0.014</td></tr><tr><th scope="row">CodeCXR<br><small>输入：十个特征</small></th><td>0.723 ± 0.024</td><td>0.736 ± 0.010</td><td>0.739 ± 0.011</td></tr></tbody></table></div>
+<p><strong>评估。</strong>RSNA 的 AUROC 先按拍摄体位（AP、PA）分别计算，再取平均。训练集共 9,269 位患者，0.1%、0.5% 和 1% 分别是 9 位、46 位和 93 位。5% 及以下做五次配对实验，报告均值 ± 标准差，其余各一次。测试集固定为 4,386 张。如果合并两种体位计算，2% 数据时 ResNet-18 略高，为 0.799 对 0.792。</p>
+<p><strong>标注用量。</strong>所有方法都用同一个 2,899 张的验证集选择配置，这部分标注没有计入训练比例。特征函数在开发时参考过 RSNA 训练集和验证集的错例，所以训练比例只反映拟合权重所用的数据，0% 也是如此。十个特征的其他方法同样受益于此。</p>
+<p><strong>捷径实验。</strong>CNN 为随机初始化的 ResNet-18，256 像素输入，全局平均池化，只用图像级标签，使用 10% 的训练患者，重复三次取平均。CodeCXR 的权重也在同一份带方块的数据上重新拟合。这里的 CNN 与小样本比较中的 ResNet-18 不同，后者还用到了病灶框标注。展示的正常片，是按概率变化的中位数选出来的。</p>
+<p><strong>宽度配对。</strong>上表中的“宽度配对”，是在广州数据中选取原图宽度相差不超过 5% 的 3,136 对阳性和阴性片，计算排序正确的比例。两个模型都只在 RSNA 上训练。全部数据时 CodeCXR 为 75.0%，ResNet-18 为 83.0%。改为在广州数据上做交叉验证，则是 82.5% 对 92.4%，说明 CNN 除了捷径，也学到了真实的病灶信息。</p>
+<p><strong>符号回归。</strong>使用 PySR，运算符包括加、减、乘、取最大值和取最小值，公式复杂度不超过 20。训练图像超过 4,000 张时随机抽取 4,000 张。公式中的特征已经标准化。</p>
+<p><strong>测速。</strong>Intel i9-11900，PyTorch 2.9，32 位浮点，取中位数。ResNet-18 按单次前向计时，单次前向的全量 AUROC 为 0.833，与原图加翻转图取平均的结果相同。</p>
+<p><strong>分割网络。</strong>学习自 214 张 Wingspan 标注和一个更大的分割网络在 RSNA 训练图像上的输出，没有使用肺炎标签。在 45 张留出的 Wingspan 胸片上，Dice 为 0.954。我们根据广州数据上的干扰测试改进过分割网络。</p>
+<p><strong>外部数据。</strong>本文不讨论跨医院泛化。早期版本在印第安纳 OpenI 数据上用全部训练数据时，AUROC 为 0.649，低于 ResNet-18 的 0.808。</p></details>
+<p class="note-box">本文为基于公开数据集的回顾性实验。RSNA 标注的是疑似肺炎的肺部阴影，不等于临床确诊，文中的分数不能用于诊断。示例胸片来自 <a href="https://data.mendeley.com/datasets/rscbjbr9sj/2">Kermany 等人的数据集</a>（CC BY 4.0），我们做了缩放、标注和加标记处理。</p>
 </div>
 
       <footer class="colophon">
@@ -186,6 +181,6 @@
     </article>
   </main>
 
-  <script src="essay.js?v=8"></script>
+  <script src="essay.js?v=9"></script>
 </body>
 </html>
