@@ -8,7 +8,7 @@ nav_order: 6
 ---
 
 **Essays / 随笔:**
-<li> <a href="/essays/codable-signs-chest-xray/">把读片的眼力写成代码</a> (<a href="/essays/codable-signs-chest-xray/en.html">Turning how we read X-rays into code</a>)</li>
+<li> <a href="/essays/chest-xray-as-code/">把读片的眼力写成代码</a> (<a href="/essays/chest-xray-as-code/en.html">Turning how we read X-rays into code</a>)</li>
 <li> <a href="/essays/doing-research-like-running-a-restaurant/">做科研越来越像开餐馆 (Why Doing Research Increasingly Feels Like Running a Restaurant)</a></li>
 <p></p>
 

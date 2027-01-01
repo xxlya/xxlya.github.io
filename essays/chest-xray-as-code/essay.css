@@ -257,11 +257,10 @@ html[data-theme="dark"] { --s-ours: #D06C48; --s-res: #4A8CD4; }
 .legend i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; }
 .legend .k-ours { background: var(--s-ours); border-radius: 50%; }
 .legend .k-res { background: var(--s-res); }
-.panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.prose .panel h3 { margin: 0 0 4px; font: 500 14px/1.4 var(--font-sans); letter-spacing: normal; }
+.panel { max-width: 460px; }
 .panel svg { display: block; width: 100%; height: auto; }
 .panel .grid { stroke: var(--rule); }
-.panel text { font: 11.5px var(--font-sans); fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.panel text { font: 9.5px var(--font-sans); fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .panel text.val { fill: var(--ink); font-weight: 600; }
 .panel polyline { fill: none; stroke-width: 2; }
 .panel circle, .panel g rect { stroke: var(--bg); stroke-width: 1.5; }
@@ -272,9 +271,8 @@ html[data-theme="dark"] { --s-ours: #D06C48; --s-res: #4A8CD4; }
 .panel .tip { display: block; min-height: 3.2em; line-height: 1.6; white-space: pre-line; font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) {
   .prose figure.wide { width: 100%; margin-left: 0; }
-  .lunggrid, .panels { grid-template-columns: 1fr; }
+  .lunggrid { grid-template-columns: 1fr; }
   .lungfig li button { padding-block: 6px; }
-  .panel { max-width: 420px; }
 }
 .calculator:not(.interactive) .control { display: none; }
 .calculator.interactive label { cursor: pointer; }

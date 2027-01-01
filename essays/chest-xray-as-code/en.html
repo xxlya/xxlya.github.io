@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turning how we read X-rays into code — Xiaoxiao Li</title>
+  <meta name="description" content="Compare the lungs, check the heart border, write each step as a Python function. You can trace every score, and keep cues like image width out of it.">
+  <link rel="alternate" hreflang="zh-CN" href="https://xxlya.github.io/essays/chest-xray-as-code/">
+  <link rel="alternate" hreflang="en" href="https://xxlya.github.io/essays/chest-xray-as-code/en.html">
+  <meta name="author" content="Xiaoxiao (Shaun) Li">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Turning how we read X-rays into code">
+  <meta property="og:description" content="Compare the lungs, check the heart border, write each step as a Python function. You can trace every score, and keep cues like image width out of it.">
+  <meta property="og:url" content="https://xxlya.github.io/essays/chest-xray-as-code/en.html">
+  <meta property="og:image" content="https://xxlya.github.io/essays/chest-xray-as-code/images/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Turning how we read X-rays into code">
+  <meta name="twitter:description" content="Compare the lungs, check the heart border, write each step as a Python function. You can trace every score, and keep cues like image width out of it.">
+  <meta name="twitter:image" content="https://xxlya.github.io/essays/chest-xray-as-code/images/og-cover.jpg">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🩻</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="essay.css?v=6">
+</head>
+<body>
+
+  <nav class="topbar" aria-label="Essay navigation">
+    <div class="topbar-inner">
+      <a class="back-link" href="../../">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"></path>
+          <path d="M12 19l-7-7 7-7"></path>
+        </svg>
+        <span>Xiaoxiao Li</span>
+      </a>
+
+      <div class="topbar-title" id="topbarTitle">Radiology as Code</div>
+
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2"></path><path d="M12 20v2"></path>
+          <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+          <path d="M2 12h2"></path><path d="M20 12h2"></path>
+          <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </nav>
+
+  <main class="essay-shell">
+    <article>
+      <header class="essay-header">
+        <h1 class="essay-title" id="essayTitle">Turning how we read X-rays into code</h1>
+        <div class="byline">
+          <a class="byline-author" href="../../">Xiaoxiao (Shaun) Li</a>
+          <span class="byline-sep">·</span>
+          <span>6 min read</span>
+          <span class="byline-sep">·</span>
+          <a class="byline-author" lang="zh-CN" hreflang="zh-CN" href="./">中文</a>
+        </div>
+      </header>
+
+      <div class="prose">
+<p class="lead">When doctors read a chest X-ray, they often compare the two lungs. If one looks whiter than the other, they look again. The edge of the heart should be crisp. If part of it has gone blurry, there may be something in the lung right next to it.</p>
+<p>If we can say these things out loud, we should be able to write them as code. We picked ten and turned each into a Python function that takes one measurement from the image. A weighted sum of those numbers tells us how suspicious the X-ray looks for pneumonia. I call the approach <strong>Radiology as Code</strong>.</p>
+<p>I wanted to know two things. When the model gives a score, can we trace where it came from? And could it be scoring well by using something it shouldn’t?</p>
+
+<h2>Teaching code to compare two lungs</h2>
+<p>A person can say “the two sides look different” and leave it there. Code needs every step. Outline the lungs, flip one over, lay it on top of the other, and subtract them cell by cell.</p>
+<figure class="wide lungfig" data-play="Play" data-pause="Pause"><div class="fighead"><figcaption>“The two sides look different,” in four lines of code</figcaption><button class="action-btn" id="lungPlay" type="button">Pause</button></div>
+<div class="lunggrid"><svg id="lungSvg" viewBox="0 0 360 290" role="img" aria-label="Illustrative animation: outline two lungs, flip one onto the other, subtract cell by cell, and combine into one asymmetry value"></svg><ol><li><button type="button" data-step="0"><b>Outline both lungs</b><code>left, right = segment(image)</code></button></li><li><button type="button" data-step="1"><b>Flip one onto the other</b><code>right = align(flip(right), left)</code></button></li><li><button type="button" data-step="2"><b>Subtract cell by cell</b><code>diff = abs(left[valid] - right[valid])</code></button></li><li><button type="button" data-step="3"><b>Turn it into one number</b><code>0.5 * (diff.mean() + percentile(diff, 85))</code></button></li></ol></div>
+<div class="knobs"><label>Opacity size <span><span id="areaOut"></span> of the lung</span><input id="kSize" type="range" min="4" max="45" value="24"></label><label>Opacity density <span id="densOut"></span><input id="kDens" type="range" min="0" max="100" value="65"></label></div>
+<div class="readout"><span>Mean difference <b id="rMean"></b></span><span>85th percentile <b id="rP85"></b></span><span class="final">Asymmetry <b id="rRes"></b></span></div><small>The lungs and the opacity are drawn for illustration. The numbers are computed live from the cells shown. Code slightly simplified.</small></figure>
+<p>That last line is a revision. Our early version only took the mean, and a small opacity gets diluted when you average over a whole lung. So we added the 85th percentile. It still has a hole. Shrink the opacity above to less than 15% of the lung, then change its density, and the 85th percentile barely moves. At least we know which line to fix next.</p>
+<p>A small neural network draws the outlines. It learned from 214 X-rays with the heart and lungs marked, never saw a pneumonia label, and stays fixed after that. Everything we measure afterwards is written in code. A coding agent helped us write it. We’d run it, look through the X-rays it got wrong, and go back to the functions. Jiayi Weng’s <a href="https://trinkle23897.github.io/beating-neural-nets/">Beating Neural Nets with Code</a> inspired that way of working.</p>
+
+<h2>Where a score of 0.064 comes from</h2>
+<p>Pneumonia labels only decide how much each sign counts. We set the direction ourselves. A bigger number always means more suspicious, and training isn’t allowed to reverse that. After fitting on all the training data, six of the ten signs were still in use.</p>
+<p>Here’s the first X-ray in the test set. It was labeled negative, and the model gave it 0.064. Check any row to see what the score would be if that measurement were just average.</p>
+<figure class="calculator" data-bias="-1.4619631569938778">
+          <figcaption>Six contributions to one test prediction</figcaption>
+          <p class="control">Check a row to replace that measurement with its training mean. All other values stay fixed.</p>
+          <table class="data-table">
+            <thead><tr><th scope="col">Feature</th><th scope="col">Original</th><th scope="col">Logit shift</th><th class="control" scope="col">Use mean</th></tr></thead>
+            <tbody>
+            <tr data-term="0.37137345508492675"><th scope="row"><label for="term-3">Left–right asymmetry</label></th><td>0.312</td><td>+0.371</td><td class="control"><input type="checkbox" id="term-3" aria-label="Use training mean for Left–right asymmetry"></td></tr>
+            <tr data-term="-0.7967902991402004"><th scope="row"><label for="term-4">Heart border loss</label></th><td>0.614</td><td>-0.797</td><td class="control"><input type="checkbox" id="term-4" aria-label="Use training mean for Heart border loss"></td></tr>
+            <tr data-term="-0.7166565996686433"><th scope="row"><label for="term-6">Central vs. upper lung</label></th><td>-0.316</td><td>-0.717</td><td class="control"><input type="checkbox" id="term-6" aria-label="Use training mean for Central vs. upper lung"></td></tr>
+            <tr data-term="0.10860833491449065"><th scope="row"><label for="term-1">Lower perihilar density</label></th><td>0.271</td><td>+0.109</td><td class="control"><input type="checkbox" id="term-1" aria-label="Use training mean for Lower perihilar density"></td></tr>
+            <tr data-term="-0.03775364799290727"><th scope="row"><label for="term-0">Higher perihilar density</label></th><td>0.297</td><td>-0.038</td><td class="control"><input type="checkbox" id="term-0" aria-label="Use training mean for Higher perihilar density"></td></tr>
+            <tr data-term="-0.1468039244701883"><th scope="row"><label for="term-8">Texture uniformity</label></th><td>-0.117</td><td>-0.147</td><td class="control"><input type="checkbox" id="term-8" aria-label="Use training mean for Texture uniformity"></td></tr>
+            </tbody>
+          </table>
+          <div class="scoreline"><output aria-live="polite">Logit <b id="logit">−2.680</b> &nbsp; → &nbsp; Score <b id="prediction">0.064</b></output><button class="action-btn control" type="button" id="restore">Reset</button></div>
+          <small>The intercept is −1.462. Calculations use unrounded values.</small>
+        </figure>
+<p>The two lungs look fairly different here, which pushes the score up. But the heart border is clearer than average, and that pulls it back down. Make the heart border average and 0.064 becomes 0.132.</p>
+<p>If a doctor thought this score was too low, we could open the heart border function and see where the outline went and which pixels it used. Those six rows and the intercept are all that goes into the score. Being able to follow the arithmetic doesn’t make it right, of course. If the outline is off, the numbers after it will be off too. To work it out yourself, <a href="score.py" download>download the Python</a>. It needs no extra packages.</p>
+
+<h2>Image width is off limits</h2>
+<p>We also tested on 624 X-rays of children from Guangzhou (Kermany), and found a trap. Images of children with pneumonia tend to be narrower. Ignore the picture entirely, sort by image width, and you get an AUROC of 0.950. A model that picked up on width would look great, and it would have nothing to do with pneumonia.</p>
+<p>So we close that door in the code. Every X-ray is first resized to the same dimensions. The original width and height, the filename and the acquisition details never reach the scoring functions. There’s a list of measurements they’re allowed to use, and anything else raises an error. They only read pixels inside the heart and lung outlines.</p>
+<p>Withholding the width isn’t quite enough. Resizing changes the shape of the lungs, so traces of it may still be in the picture. For these images we don’t lean on the overall score. We pair positive and negative X-rays whose widths are within 5% of each other and check whether the model ranks the positive one higher. For comparison, we trained a ResNet-18 from scratch. Both models trained only on RSNA images.</p>
+<figure class="transfer"><figcaption>Ranking pairs of similar width</figcaption>
+<div class="legend"><span><i class="k-ours"></i>Radiology as Code</span><span><i class="k-res"></i>ResNet-18</span></div>
+<div class="panel"><svg viewBox="0 0 272 218" role="img" aria-label="Ranking pairs of similar width: 0.5% 0.724 vs 0.673; 1% 0.730 vs 0.694; 2% 0.759 vs 0.668; 5% 0.770 vs 0.705; 10% 0.788 vs 0.750; 25% 0.775 vs 0.753; 100% 0.786 vs 0.783"><path class="grid" d="M34 178.0H230"/><text class="tick" x="27" y="182.0" text-anchor="end">0.5</text><path class="grid" d="M34 141.6H230"/><text class="tick" x="27" y="145.6" text-anchor="end">0.6</text><path class="grid" d="M34 105.1H230"/><text class="tick" x="27" y="109.1" text-anchor="end">0.7</text><path class="grid" d="M34 68.7H230"/><text class="tick" x="27" y="72.7" text-anchor="end">0.8</text><path class="grid" d="M34 32.2H230"/><text class="tick" x="27" y="36.2" text-anchor="end">0.9</text><text class="tick" x="34.0" y="196" text-anchor="middle">0.5%</text><text class="tick" x="85.3" y="196" text-anchor="middle">2%</text><text class="tick" x="144.8" y="196" text-anchor="middle">10%</text><text class="tick" x="230.0" y="196" text-anchor="middle">100%</text><text class="tick" x="132" y="214" text-anchor="middle">Share of training patients</text><g class="s-res"><polyline points="34.0,114.8 59.6,107.4 85.3,116.9 119.2,103.4 144.8,86.8 178.7,85.7 230.0,74.9"/><rect x="30.3" y="111.1" width="7.4" height="7.4"/><rect x="55.9" y="103.7" width="7.4" height="7.4"/><rect x="81.6" y="113.2" width="7.4" height="7.4"/><rect x="115.5" y="99.7" width="7.4" height="7.4"/><rect x="141.1" y="83.1" width="7.4" height="7.4"/><rect x="175.0" y="82.0" width="7.4" height="7.4"/><rect x="226.3" y="71.2" width="7.4" height="7.4"/></g><text class="val" x="238" y="83.4">0.783</text><g class="s-ours"><polyline points="34.0,96.3 59.6,94.1 85.3,83.7 119.2,79.7 144.8,73.1 178.7,77.7 230.0,73.6"/><circle cx="34.0" cy="96.3" r="4"/><circle cx="59.6" cy="94.1" r="4"/><circle cx="85.3" cy="83.7" r="4"/><circle cx="119.2" cy="79.7" r="4"/><circle cx="144.8" cy="73.1" r="4"/><circle cx="178.7" cy="77.7" r="4"/><circle cx="230.0" cy="73.6" r="4"/></g><text class="val" x="238" y="72.1">0.786</text><rect class="hit" x="17.0" y="8" width="29.8" height="172" data-x="34.0" data-t="0.5%&#10;Radiology as Code 0.724　ResNet-18 0.673"/><rect class="hit" x="46.8" y="8" width="25.6" height="172" data-x="59.6" data-t="1%&#10;Radiology as Code 0.730　ResNet-18 0.694"/><rect class="hit" x="72.5" y="8" width="29.8" height="172" data-x="85.3" data-t="2%&#10;Radiology as Code 0.759　ResNet-18 0.668"/><rect class="hit" x="102.2" y="8" width="29.8" height="172" data-x="119.2" data-t="5%&#10;Radiology as Code 0.770　ResNet-18 0.705"/><rect class="hit" x="132.0" y="8" width="29.8" height="172" data-x="144.8" data-t="10%&#10;Radiology as Code 0.788　ResNet-18 0.750"/><rect class="hit" x="161.8" y="8" width="42.6" height="172" data-x="178.7" data-t="25%&#10;Radiology as Code 0.775　ResNet-18 0.753"/><rect class="hit" x="204.4" y="8" width="42.6" height="172" data-x="230.0" data-t="100%&#10;Radiology as Code 0.786　ResNet-18 0.783"/><path class="cross" d="M0 14V178"/></svg><output class="tip">&nbsp;</output></div><small>3,136 pairs of children’s X-rays from Guangzhou, share ranked correctly. 0.5 is a coin flip. Hover or tap for values.</small></figure>
+<p>With width out of the way and only 46 training patients, we got 72.4% of the pairs right and ResNet-18 got 67.3%. With all the training data it was 78.6% to 78.3%, basically a tie.</p>
+<p>We also tried inverting everything outside the heart and lungs. With the outlines held fixed, none of the 624 scores changed. But when the network redrew the outlines on the inverted images, 181 scores moved by more than 0.05. The scoring code held up. The outlining network still reacts to the background, so that’s the part to fix.</p>
+
+<h2>With the rules written, how many labels do we need?</h2>
+<p>Back to RSNA’s own test set. With 46 patients to train on, our AUROC was 0.723 and ResNet-18’s was 0.671. With all 9,269, it was 0.744 against 0.832, and ResNet-18 was clearly better.</p>
+<figure class="transfer"><figcaption>AUROC on the RSNA test set</figcaption>
+<div class="legend"><span><i class="k-ours"></i>Radiology as Code</span><span><i class="k-res"></i>ResNet-18</span></div>
+<div class="panel"><svg viewBox="0 0 272 218" role="img" aria-label="AUROC on the RSNA test set: 0.5% 0.723 vs 0.671; 1% 0.725 vs 0.707; 2% 0.733 vs 0.736; 5% 0.740 vs 0.754; 10% 0.743 vs 0.761; 25% 0.745 vs 0.797; 100% 0.744 vs 0.832"><path class="grid" d="M34 178.0H230"/><text class="tick" x="27" y="182.0" text-anchor="end">0.5</text><path class="grid" d="M34 141.6H230"/><text class="tick" x="27" y="145.6" text-anchor="end">0.6</text><path class="grid" d="M34 105.1H230"/><text class="tick" x="27" y="109.1" text-anchor="end">0.7</text><path class="grid" d="M34 68.7H230"/><text class="tick" x="27" y="72.7" text-anchor="end">0.8</text><path class="grid" d="M34 32.2H230"/><text class="tick" x="27" y="36.2" text-anchor="end">0.9</text><text class="tick" x="34.0" y="196" text-anchor="middle">0.5%</text><text class="tick" x="85.3" y="196" text-anchor="middle">2%</text><text class="tick" x="144.8" y="196" text-anchor="middle">10%</text><text class="tick" x="230.0" y="196" text-anchor="middle">100%</text><text class="tick" x="132" y="214" text-anchor="middle">Share of training patients</text><g class="s-res"><polyline points="34.0,115.5 59.6,102.6 85.3,92.2 119.2,85.4 144.8,82.9 178.7,69.9 230.0,57.0"/><rect x="30.3" y="111.8" width="7.4" height="7.4"/><rect x="55.9" y="98.9" width="7.4" height="7.4"/><rect x="81.6" y="88.5" width="7.4" height="7.4"/><rect x="115.5" y="81.7" width="7.4" height="7.4"/><rect x="141.1" y="79.2" width="7.4" height="7.4"/><rect x="175.0" y="66.2" width="7.4" height="7.4"/><rect x="226.3" y="53.3" width="7.4" height="7.4"/></g><text class="val" x="238" y="60.5">0.832</text><g class="s-ours"><polyline points="34.0,96.6 59.6,96.0 85.3,92.9 119.2,90.5 144.8,89.3 178.7,88.6 230.0,89.1"/><circle cx="34.0" cy="96.6" r="4"/><circle cx="59.6" cy="96.0" r="4"/><circle cx="85.3" cy="92.9" r="4"/><circle cx="119.2" cy="90.5" r="4"/><circle cx="144.8" cy="89.3" r="4"/><circle cx="178.7" cy="88.6" r="4"/><circle cx="230.0" cy="89.1" r="4"/></g><text class="val" x="238" y="92.6">0.744</text><rect class="hit" x="17.0" y="8" width="29.8" height="172" data-x="34.0" data-t="0.5%&#10;Radiology as Code 0.723　ResNet-18 0.671"/><rect class="hit" x="46.8" y="8" width="25.6" height="172" data-x="59.6" data-t="1%&#10;Radiology as Code 0.725　ResNet-18 0.707"/><rect class="hit" x="72.5" y="8" width="29.8" height="172" data-x="85.3" data-t="2%&#10;Radiology as Code 0.733　ResNet-18 0.736"/><rect class="hit" x="102.2" y="8" width="29.8" height="172" data-x="119.2" data-t="5%&#10;Radiology as Code 0.740　ResNet-18 0.754"/><rect class="hit" x="132.0" y="8" width="29.8" height="172" data-x="144.8" data-t="10%&#10;Radiology as Code 0.743　ResNet-18 0.761"/><rect class="hit" x="161.8" y="8" width="42.6" height="172" data-x="178.7" data-t="25%&#10;Radiology as Code 0.745　ResNet-18 0.797"/><rect class="hit" x="204.4" y="8" width="42.6" height="172" data-x="230.0" data-t="100%&#10;Radiology as Code 0.744　ResNet-18 0.832"/><path class="cross" d="M0 14V178"/></svg><output class="tip">&nbsp;</output></div><small>Averaged across the two X-ray views. Training share is on a log scale.</small></figure>
+<p>My reading is that ten numbers can only hold so much. When labels are scarce, having the rules already written helps a lot. Adding up all ten signs with equal weight, using no pneumonia labels at all, gets 0.709. With more labels, ResNet-18 keeps finding things we never wrote down, while our curve goes flat early.</p>
+<details><summary>All the numbers and how we ran it</summary>
+<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col">Training share</th><th scope="col">Similar-width pairs ranked correctly</th><th scope="col">RSNA</th></tr></thead><tbody><tr><th scope="row">0.5%</th><td>0.724 ± 0.047<br>0.673 ± 0.047</td><td>0.723 ± 0.015<br>0.671 ± 0.028</td></tr><tr><th scope="row">1%</th><td>0.730 ± 0.045<br>0.694 ± 0.066</td><td>0.725 ± 0.020<br>0.707 ± 0.022</td></tr><tr><th scope="row">2%</th><td>0.759 ± 0.040<br>0.668 ± 0.089</td><td>0.733 ± 0.014<br>0.736 ± 0.009</td></tr><tr><th scope="row">5%</th><td>0.770 ± 0.029<br>0.705 ± 0.026</td><td>0.740 ± 0.006<br>0.754 ± 0.013</td></tr><tr><th scope="row">10%</th><td>0.788<br>0.750</td><td>0.743<br>0.761</td></tr><tr><th scope="row">25%</th><td>0.775<br>0.753</td><td>0.745<br>0.797</td></tr><tr><th scope="row">100%</th><td>0.786<br>0.783</td><td>0.744<br>0.832</td></tr></tbody></table></div><p>In each cell, Radiology as Code is on top and ResNet-18 below.</p>
+<p>The RSNA column is AUROC, computed separately for each X-ray view and then averaged. From 0.5% to 5% we ran five paired experiments and show mean ± SD. The rest ran once. Both methods used the same 2,899 RSNA validation images to choose a model, and those aren’t counted in the training share. The outlining network also used 214 Wingspan X-rays.</p>
+<p>We revised the measurement functions while looking at mistakes in the RSNA training and validation sets. So “46 patients” counts the data used to fit the weights, and leaves out the images we consulted while writing the code. The Guangzhou images played no part in fitting or model selection, but we did improve the outlining network after an interference test on them.</p>
+<p>After training on all the data, scores on the normal Guangzhou images still correlate with original width. Spearman’s coefficient is −0.38 for ours and −0.55 for ResNet-18. Not reading the width doesn’t mean its influence is gone.</p>
+<p>If we pool the two views on RSNA, ResNet-18 comes out slightly ahead at 1% of the data, 0.783 to 0.777.</p>
+<p>This post doesn’t cover how the models do at other hospitals. We did test on OpenI from Indiana, where ResNet-18 was better after training on all the data, 0.808 to 0.649.</p></details>
+
+<h2>When I’d use it</h2>
+<p>If I had tens of thousands of labeled X-rays and only cared about accuracy, I’d use ResNet-18. With a few dozen labeled patients, or a need to explain every score, I’d try writing the rules as code first.</p>
+<p>Next I want to go back to comparing the lungs. If a patient turns slightly while the X-ray is taken, the two sides will look different, and I suspect that’s behind some of our false alarms. We know which function to change. Pull out a set of rotated X-rays, try it, and we’ll find out.</p>
+<p class="note-box">This is a retrospective experiment on public datasets. RSNA labels mark opacities suspicious for pneumonia, which isn’t a confirmed diagnosis. These scores are not for clinical use.</p>
+</div>
+
+      <footer class="colophon">
+        <div class="author-card">
+          <img class="author-avatar" src="../../assets/img/prof_pic.jpg" alt="Xiaoxiao Li" width="48" height="48">
+          <div class="author-meta">
+            <a class="author-name" href="../../">Xiaoxiao (Shaun) Li</a>
+            <span class="author-role">Associate Professor, UBC · AI Researcher</span>
+          </div>
+        </div>
+
+        <div class="colophon-actions">
+          <button class="action-btn" id="copyLinkBtn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span id="copyLinkLabel">Copy link</span>
+          </button>
+          <a class="action-btn" href="./" lang="zh-CN" hreflang="zh-CN">中文原文</a>
+          <a class="action-btn" href="../../">Home</a>
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script src="essay.js?v=6"></script>
+</body>
+</html>
