@@ -236,6 +236,12 @@ html[data-theme="dark"] { --s-ours: #D06C48; --s-res: #4A8CD4; }
 }
 .prose figure .say { margin: 0.8rem 0 0; font-size: 14px; line-height: 1.65; color: var(--ink-soft); min-height: 3.3em; }
 .prose h3 { margin: 1.9em 0 0.6em; font-size: 1.12rem; font-weight: 600; }
+.prose ol.refs { padding-left: 1.4em; margin: 0.6em 0 1.6em; font-family: var(--font-sans); font-size: 14px; line-height: 1.65; color: var(--ink-soft); letter-spacing: normal; }
+.prose ol.refs li { margin-bottom: 0.55em; }
+.prose ol.refs a { color: var(--accent); text-decoration: none; }
+.prose ol.refs a:hover { text-decoration: underline; }
+.prose sup.cite { font-family: var(--font-sans); font-size: 0.72em; line-height: 0; margin-left: 1px; }
+.prose sup.cite a { color: var(--accent); text-decoration: none; }
 .flow { --llm: #B8860B; --code: #4D7A62; --data: var(--s-ours); --net: #526C8F; }
 html[data-theme="dark"] .flow { --llm: #E0AC5C; --code: #80B196; --net: #8FA9CC; }
 .flow .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
