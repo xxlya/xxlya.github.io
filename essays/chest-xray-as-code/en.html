@@ -138,9 +138,11 @@
 <p>It was unstable on small samples, though. Five runs at 0.5% gave five different formulas, and the worst had an AUROC below 0.6.</p>
 
 <h2>Inference speed on a CPU</h2>
-<p>We sampled 200 chest X-rays from the test set and ran them one at a time on a CPU, timing from pixels in memory to the output score.</p>
+<p>We sampled 200 test X-rays and timed each model from pixels in memory to a score. For CodeCXR, that includes segmentation and feature extraction. The chart shows our original single-core run.</p>
 <figure class="cpu"><figcaption>Inference time per X-ray on a single CPU core</figcaption><dl><div><dt>CodeCXR</dt><dd><i class="k-ours" style="width:10.1%"></i><b>18.6 ms</b></dd></div><div><dt>ResNet-18, 256 pixels</dt><dd><i class="k-res" style="width:21.7%"></i><b>39.8 ms</b></dd></div><div><dt>ResNet-18, 512 pixels</dt><dd><i class="k-res" style="width:78.0%"></i><b>143.0 ms</b></dd></div></dl></figure>
-<p>On a single core, CodeCXR takes 18.6 ms per image and ResNet-18 with 256-pixel input takes 39.8 ms, so CodeCXR is a little over twice as fast. With eight cores, ResNet-18 drops to 15.0 ms and CodeCXR takes 16.8 ms. The advantage disappears because our feature computation isn’t parallelized yet.</p>
+<p>In our first eight-core test, CodeCXR was slower than ResNet-18. Segmentation used multiple cores, but the measurements ran one after another. Measuring contrast along the heart border can run at the same time as filtering the lungs for texture. We now run those steps in parallel and sample the heart border with array operations instead of a Python loop over rows. For batches, we split the images across workers.</p>
+<p>We pinned both models to the same eight physical cores and ran the test three times. Median latency was <strong>10.57 ms</strong> for CodeCXR and <strong>12.84 ms</strong> for the 256-pixel ResNet-18. In batches of eight, CodeCXR processed <strong>156 images/s</strong> and ResNet-18 processed <strong>96 images/s</strong>. Turning off parallel feature extraction alone brought CodeCXR down to 102 images/s.</p>
+<p>Those figures use PyTorch eager mode. With TorchScript optimizations on both models, the gap narrowed to 124 vs 104 images/s. CodeCXR abstained on two of the 200 images. Both counted toward elapsed time and throughput. See the <a href="https://github.com/xxlya/CodeCXR#multi-core-cpu-inference">benchmark settings and individual runs</a>.</p>
 <p>Features can be cached. After that, changing a weight or threshold takes 0.02 ms per image, with no need to process the image again.</p>
 
 <h2>When to use it</h2>
